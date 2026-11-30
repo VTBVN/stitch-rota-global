@@ -1,0 +1,50 @@
+{
+  "aviso": "Documentos cadastrais (KYC) totalmente fictícios para fins educativos no Hacklab Glina 2026. Pendências documentais não alteram os cálculos de custos ou de conversão.",
+  "impactaCustos": false,
+  "separadoDoCalculo": true,
+  "documentos": [
+    {
+      "id": "ficha_cadastral",
+      "nome": "Ficha Cadastral Simplificada (Fictícia)",
+      "descricao": "Dados básicos de identificação do participante na simulação educativa.",
+      "status": "presente",
+      "obrigatorio": true,
+      "proximaAcao": "Nenhuma ação necessária — documento validado na simulação.",
+      "impactaCustos": false,
+      "dadosFicticios": {
+        "nomeCompleto": "Marina Oliveira Santos (Fictício)",
+        "cpfSimulado": "000.000.000-00",
+        "paisResidencia": "Brasil",
+        "perfilSimulado": "Investidor iniciante — ambiente didático"
+      }
+    },
+    {
+      "id": "comprovante_endereco",
+      "nome": "Comprovante de Endereço Simulado",
+      "descricao": "Registro fictício para demonstrar a etapa de verificação de residência em operações internacionais.",
+      "status": "presente",
+      "obrigatorio": true,
+      "proximaAcao": "Nenhuma ação necessária — endereço confirmado para o cenário demonstrativo.",
+      "impactaCustos": false,
+      "dadosFicticios": {
+        "tipoDocumento": "Conta de energia elétrica (simulada)",
+        "endereco": "Rua da Transparência, 100 — São Paulo/SP (Fictício)",
+        "dataEmissao": "2026-11-10"
+      }
+    },
+    {
+      "id": "declaracao_origem_recursos",
+      "nome": "Declaração de Origem dos Recursos (Fictícia)",
+      "descricao": "Informação declaratória sobre a origem dos reais usados no aporte simulado.",
+      "status": "pendente",
+      "obrigatorio": true,
+      "proximaAcao": "Confirmar na ficha simulada a origem fictícia dos recursos (ex.: reserva de salário) para liberar o registro completo da operação.",
+      "impactaCustos": false,
+      "dadosFicticios": {
+        "origemDeclarada": "Aguardando preenchimento pelo usuário na demonstração",
+        "moeda": "BRL",
+        "observacao": "Pendência cadastral impede apenas a conclusão formal simulada, sem gerar multa ou taxa."
+      }
+    }
+  ]
+}

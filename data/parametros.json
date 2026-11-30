@@ -1,0 +1,83 @@
+{
+  "projeto": "Rota Global — investimento demonstrativo",
+  "grupo": "STITCH",
+  "desafio": "D-2 — Quanto vira em dólar?",
+  "evento": "Hacklab Glina 2026",
+  "aviso": "Simulação educativa. Não movimenta dinheiro nem representa uma oferta de investimento.",
+  "dataReferencia": "2026-11-30",
+  "regraArredondamentoMonetario": "Centavos em cada etapa (half-up / padrão monetário)",
+  "regras": {
+    "moedaEntrada": "BRL",
+    "moedaInvestimento": "USD",
+    "iofSimuladoPercentual": 0.01,
+    "iofRotulo": "IOF simulado — parâmetro didático",
+    "iofBaseCalculo": "Aporte em BRL, descontado antes do câmbio",
+    "spreadPercentual": 0.02,
+    "spreadBaseCalculo": "Sobre a cotação de referência, incorporado uma única vez ao câmbio efetivo",
+    "taxaEstruturaUsd": 10.0,
+    "taxaEstruturaServico": "Processamento e registro da compra fictícia",
+    "taxaEstruturaBase": "Após a conversão, em USD",
+    "precoInicialCotaUsd": 10.0,
+    "permiteFracoes": false,
+    "regraArredondamentoCotas": "floor",
+    "regraArredondamentoCotasDescricao": "Arredondada para baixo (somente cotas inteiras)",
+    "destinoSobra": "Saldo disponível em dólar na carteira simulada",
+    "cobrancasPosteriores": "Nenhuma cobrança recorrente no cenário inicial",
+    "retorno": "Variável nos cenários; sem rendimento prometido"
+  },
+  "cenarios": {
+    "A": {
+      "id": "A",
+      "nome": "Cenário A (Referência R$ 5,00)",
+      "cotacaoReferenciaBrl": 5.0,
+      "cotacaoEfetivaBrl": 5.1,
+      "descricao": "Cenário base de demonstração com dólar de referência a R$ 5,00 e spread fictício de 2% (R$ 5,10 efetivo)."
+    },
+    "B": {
+      "id": "B",
+      "nome": "Cenário B (Referência R$ 5,50)",
+      "cotacaoReferenciaBrl": 5.5,
+      "cotacaoEfetivaBrl": 5.61,
+      "descricao": "Cenário comparativo alterando apenas a cotação de referência para R$ 5,50 e spread fictício de 2% (R$ 5,61 efetivo)."
+    }
+  },
+  "aportesDemonstracaoBrl": [1020, 5100, 10200],
+  "eventosCarteira": [
+    {
+      "id": "registro-inicial",
+      "titulo": "Registro inicial",
+      "precoCotaUsd": 10.0,
+      "cambioReferenciaBrl": 5.0,
+      "oQueMudou": "Compra inicial registrada com 197 cotas a US$ 10,00 cada.",
+      "porQueAconteceu": "Valor de entrada definido na operação simulada do Cenário A.",
+      "cobrancaAdicionalUsd": 0
+    },
+    {
+      "id": "so-cota-sobe",
+      "titulo": "Só a cota sobe",
+      "precoCotaUsd": 11.0,
+      "cambioReferenciaBrl": 5.0,
+      "oQueMudou": "O preço da cota subiu 10% (de US$ 10,00 para US$ 11,00), mantendo o câmbio de referência em R$ 5,00.",
+      "porQueAconteceu": "Os ativos da cesta fictícia se valorizaram em dólar sem mudança na cotação da moeda.",
+      "cobrancaAdicionalUsd": 0
+    },
+    {
+      "id": "so-dolar-cai",
+      "titulo": "Só o dólar cai",
+      "precoCotaUsd": 10.0,
+      "cambioReferenciaBrl": 4.5,
+      "oQueMudou": "O preço da cota ficou em US$ 10,00, mas o câmbio de referência caiu 10% (de R$ 5,00 para R$ 4,50).",
+      "porQueAconteceu": "O valor em dólar das cotas permaneceu igual, porém cada dólar passou a equivaler a menos reais.",
+      "cobrancaAdicionalUsd": 0
+    },
+    {
+      "id": "cota-sobe-dolar-cai",
+      "titulo": "A cota sobe e o dólar cai",
+      "precoCotaUsd": 11.0,
+      "cambioReferenciaBrl": 4.5,
+      "oQueMudou": "Suas cotas passaram a valer 10% a mais em dólares (US$ 11,00), enquanto cada dólar passou a valer 10% menos em reais (R$ 4,50).",
+      "porQueAconteceu": "Os dois movimentos atuaram em direções opostas e deixaram o equivalente em reais 1% abaixo do registro inicial (1,10 × 0,90 = 0,99).",
+      "cobrancaAdicionalUsd": 0
+    }
+  ]
+}
