@@ -1,0 +1,120 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { simularAporte } from "../src/calculo/simulador.js";
+import { gerarAbasAprofundamento } from "../src/conteudo/abas.js";
+import {
+  gerarPistasOndeMudou,
+  gerarPistasSituacaoNova,
+  obterItensClassificacao,
+} from "../src/conteudo/atividades.js";
+import {
+  explicarDolarVsReais,
+  prepararCarteiraReferencia,
+} from "../src/conteudo/carteira.js";
+
+const AVISO_OBRIGATORIO =
+  "Simulação educativa. Não movimenta dinheiro nem representa uma oferta de investimento.";
+
+const parametros = JSON.parse(
+  readFileSync(new URL("../data/parametros.json", import.meta.url), "utf8")
+);
+
+test("Aviso obrigatório está presente em parametros.json, index.html e README.md", () => {
+  const indexHtml = readFileSync(
+    new URL("../index.html", import.meta.url),
+    "utf8"
+  );
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+
+  assert.equal(parametros.aviso, AVISO_OBRIGATORIO);
+  assert.ok(indexHtml.includes(AVISO_OBRIGATORIO));
+  assert.ok(readme.includes(AVISO_OBRIGATORIO));
+});
+
+test("Interface e módulos não usam CDNs ou chamadas externas em tempo de execução", () => {
+  const externaRegex = /https?:\/\/(?!127\.0\.0\.1)/i;
+  const indexHtml = readFileSync(
+    new URL("../index.html", import.meta.url),
+    "utf8"
+  );
+  assert.equal(externaRegex.test(indexHtml), false);
+
+  for (const pasta of ["../src/calculo/", "../src/conteudo/", "../src/ui/"]) {
+    const dirUrl = new URL(pasta, import.meta.url);
+    for (const nome of readdirSync(dirUrl)) {
+      const conteudo = readFileSync(new URL(nome, dirUrl), "utf8");
+      assert.equal(
+        externaRegex.test(conteudo),
+        false,
+        `${pasta}${nome} não deve conter URLs externas em tempo de execução`
+      );
+    }
+  }
+});
+
+test("Abas de aprofundamento respondem exatamente às 5 perguntas em ordem com números reais da simulação", () => {
+  const sim = simularAporte(5100, "A", parametros);
+  const abas = gerarAbasAprofundamento(sim, parametros);
+
+  assert.deepEqual(
+    abas.map((a) => a.id),
+    ["iof", "cotacao", "spread", "taxa", "cotas", "arredondamento"]
+  );
+
+  const perguntasEsperadas = [
+    "O que é?",
+    "Por que existe?",
+    "Como afeta meu dinheiro?",
+    "Por que esse valor pode mudar?",
+    "Como foi calculado nesta simulação?",
+  ];
+
+  for (const aba of abas) {
+    assert.deepEqual(
+      aba.perguntas.map((p) => p.pergunta),
+      perguntasEsperadas
+    );
+    for (const p of aba.perguntas) {
+      assert.ok(p.resposta.length > 15);
+    }
+  }
+
+  // Confere que os valores dinâmicos do aporte R$ 5.100 aparecem na pergunta 5
+  assert.ok(abas[0].perguntas[4].resposta.includes("R$ 51,00"));
+  assert.ok(abas[4].perguntas[4].resposta.includes("98 cota(s)"));
+});
+
+test("Atividades, pistas de 3 níveis e situações novas funcionam para todos os desafios", () => {
+  const sim = simularAporte(10200, "A", parametros);
+  const itens = obterItensClassificacao(sim);
+  assert.equal(itens.length, 6);
+
+  for (const nivel of [1, 2, 3]) {
+    const pistaOnde = gerarPistasOndeMudou(sim, parametros, nivel);
+    assert.equal(pistaOnde.nivel, nivel);
+    assert.ok(pistaOnde.texto.length > 20);
+  }
+
+  assert.ok(parametros.situacoesNovas.length >= 2);
+  for (const desafio of parametros.situacoesNovas) {
+    const res = simularAporte(desafio.aporteBrl, desafio.cenarioId, parametros);
+    assert.equal(res.concluida, true);
+    for (const nivel of [1, 2, 3]) {
+      const pistaNova = gerarPistasSituacaoNova(desafio, parametros, nivel);
+      assert.equal(pistaNova.nivel, nivel);
+      assert.ok(pistaNova.texto.length > 20);
+    }
+  }
+});
+
+test("Conteúdo da carteira explica dólar vs reais e traz os 4 acontecimentos", () => {
+  const { simulacaoBase, eventos } = prepararCarteiraReferencia(parametros);
+  assert.equal(simulacaoBase.cotas, 197);
+  assert.equal(eventos.length, 4);
+
+  const exp = explicarDolarVsReais(eventos);
+  assert.equal(exp.titulo, "Por que posso ganhar em dólar e ver uma queda em reais?");
+  assert.equal(exp.pontos.length, 3);
+  assert.ok(exp.pontos[2].includes("R$ 9.751,50"));
+});
