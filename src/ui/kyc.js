@@ -1,20 +1,21 @@
 import { formatarMoeda } from "../calculo/dinheiro.js";
 import { clearAndAppend, el } from "./dom.js";
+import { criarIcone } from "./icones.js";
 
 const ESTILOS_STATUS = {
   recebido: {
     classe: "badge badge-recebido",
-    icone: "✅",
+    icone: "recebido",
     rotulo: "Recebido",
   },
   pendente: {
     classe: "badge badge-pendente",
-    icone: "⏳",
+    icone: "pendente",
     rotulo: "Pendente",
   },
   "precisa de revisão": {
     classe: "badge badge-revisao",
-    icone: "⚠️",
+    icone: "revisao",
     rotulo: "Precisa de revisão",
   },
 };
@@ -28,15 +29,28 @@ const ESTILOS_STATUS = {
  */
 export function renderKyc(container, kycData, simulacao, estadoUI) {
   const focoAnterior = container.contains(document.activeElement)
-    ? document.activeElement.dataset.casoId : null;
-  const anuncio = container.querySelector('[role="status"]') || el("p", {
-    role: "status", "aria-live": "polite", "aria-atomic": "true",
-  });
-  // A região viva permanece conectada enquanto somente o conteúdo é atualizado.
-  const conteudo = container.querySelector('[data-kyc-conteudo]') || el("div", {
-    dataset: { kycConteudo: "" },
-  });
-  if (!anuncio.isConnected) container.replaceChildren(anuncio, conteudo);
+    ? document.activeElement.dataset.casoId
+    : null;
+
+  const anuncio =
+    container.querySelector('[role="status"]') ||
+    el("p", {
+      role: "status",
+      "aria-live": "polite",
+      "aria-atomic": "true",
+      className: "field-hint",
+    });
+
+  const conteudo =
+    container.querySelector("[data-kyc-conteudo]") ||
+    el("div", {
+      dataset: { kycConteudo: "" },
+    });
+
+  if (!anuncio.isConnected) {
+    container.replaceChildren(anuncio, conteudo);
+  }
+
   const casos = kycData.casosTesteKyc || [];
   if (!casos.some((c) => c.id === estadoUI.casoKycId)) {
     estadoUI.casoKycId = casos[0]?.id || "todos_presentes";
@@ -64,6 +78,7 @@ export function renderKyc(container, kycData, simulacao, estadoUI) {
             renderKyc(container, kycData, simulacao, estadoUI);
           },
         },
+        criarIcone("documento", { tamanho: 16 }),
         caso.nome
       )
     )
@@ -84,25 +99,28 @@ export function renderKyc(container, kycData, simulacao, estadoUI) {
         { className: "kyc-doc-card" },
         el(
           "div",
-          { style: "display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;" },
-          el("h3", {}, doc.nome),
+          {
+            style:
+              "display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;",
+          },
+          el("h3", { style: "margin:0;" }, doc.nome),
           el(
             "span",
             { className: meta.classe },
-            el("span", { "aria-hidden": "true" }, meta.icone),
+            criarIcone(meta.icone, { tamanho: 14 }),
             meta.rotulo
           )
         ),
         el("p", { className: "field-hint" }, doc.descricao),
         el(
           "p",
-          {},
+          { style: "margin: 0.4rem 0;" },
           el("strong", {}, "Identificador sintético: "),
           doc.dadosFicticios.identificador
         ),
         el(
           "p",
-          {},
+          { style: "margin: 0;" },
           el("strong", {}, "Orientação: "),
           estadoDoc.orientacao
         )
@@ -110,49 +128,102 @@ export function renderKyc(container, kycData, simulacao, estadoUI) {
     })
   );
 
-  const provaIsolamento = el(
-    "div",
-    { className: "callout callout-success" },
-    el("strong", {}, "🔒 Separação garantida entre documentos e dinheiro: "),
+  const comparativoIdentico =
     simulacao && simulacao.valido
       ? el(
-          "span",
-          { className: "num" },
-          `Mesmo alternando para "${casoAtivo.nome}", o cálculo da simulação atual continua idêntico: ${
-            simulacao.cotas
-          } cotas, IOF de ${formatarMoeda(
-            simulacao.iofBrl,
-            "BRL"
-          )}, taxa de ${formatarMoeda(
-            simulacao.taxaEstruturaUsd,
-            "USD"
-          )} e sobra de ${formatarMoeda(
-            simulacao.saldoRestanteUsd,
-            "USD"
-          )}.`
+          "div",
+          { className: "table-wrap" },
+          el(
+            "table",
+            {},
+            el(
+              "caption",
+              { className: "field-hint", style: "padding:0.5rem 0.75rem;text-align:left;" },
+              "Comprovação: o resultado financeiro abaixo não muda em nenhum dos 3 casos KYC"
+            ),
+            el(
+              "thead",
+              {},
+              el(
+                "tr",
+                {},
+                el("th", { scope: "col" }, "Caso KYC"),
+                el("th", { scope: "col", className: "text-right" }, "Cotas"),
+                el("th", { scope: "col", className: "text-right nowrap" }, "IOF simulado"),
+                el("th", { scope: "col", className: "text-right nowrap" }, "Taxa fixa"),
+                el("th", { scope: "col", className: "text-right nowrap" }, "Sobra USD")
+              )
+            ),
+            el(
+              "tbody",
+              {},
+              casos.map((caso) =>
+                el(
+                  "tr",
+                  {
+                    style:
+                      caso.id === casoAtivo.id
+                        ? "background: var(--primary-soft); font-weight: 700;"
+                        : "",
+                  },
+                  el("th", { scope: "row" }, caso.nome),
+                  el(
+                    "td",
+                    { className: "num text-right" },
+                    simulacao.cents?.cotasBig?.toString() ?? String(simulacao.cotas)
+                  ),
+                  el(
+                    "td",
+                    { className: "num text-right nowrap" },
+                    formatarMoeda(simulacao.cents?.iofCents ?? simulacao.iofBrl, "BRL")
+                  ),
+                  el(
+                    "td",
+                    { className: "num text-right nowrap" },
+                    formatarMoeda(simulacao.taxaEstruturaUsd, "USD")
+                  ),
+                  el(
+                    "td",
+                    { className: "num text-right nowrap" },
+                    formatarMoeda(
+                      simulacao.cents?.saldoRestanteUsdCents ?? simulacao.saldoRestanteUsd,
+                      "USD"
+                    )
+                  )
+                )
+              )
+            )
+          )
         )
-      : el(
-          "span",
-          {},
-          "Alternar entre os casos KYC nunca adiciona tarifas nem muda o câmbio."
-        )
-  );
+      : null;
 
   clearAndAppend(
     conteudo,
     el(
       "div",
       { className: "callout callout-warn" },
-      el("strong", {}, "Ambiente 100% fictício (TESTE-001): "),
-      kycData.aviso
+      el(
+        "div",
+        { className: "callout-head" },
+        criarIcone("escudo"),
+        el("strong", {}, "Ambiente 100% fictício (TESTE-001)")
+      ),
+      el("p", { style: "margin:0;" }, kycData.aviso)
     ),
     botoesCasos,
     cardsDocumentos,
-    provaIsolamento
+    comparativoIdentico
   );
-  anuncio.textContent = `${casoAtivo.nome}. ` + kycData.documentos.map((doc) =>
-    `${doc.nome}: ${casoAtivo.estados[doc.id]?.status || doc.status}`
-  ).join(". ");
-  if (focoAnterior) [...botoesCasos.querySelectorAll('button')]
-    .find((botao) => botao.dataset.casoId === focoAnterior)?.focus();
+
+  anuncio.textContent =
+    `${casoAtivo.nome}. ` +
+    kycData.documentos
+      .map((doc) => `${doc.nome}: ${casoAtivo.estados[doc.id]?.status || doc.status}`)
+      .join(". ");
+
+  if (focoAnterior) {
+    [...botoesCasos.querySelectorAll("button")]
+      .find((botao) => botao.dataset.casoId === focoAnterior)
+      ?.focus();
+  }
 }
