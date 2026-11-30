@@ -1,9 +1,13 @@
 import { gerarAbasAprofundamento } from "../conteudo/abas.js";
 import { clearAndAppend, el } from "./dom.js";
+import { criarIcone } from "./icones.js";
+import { renderizarTextoComGlossario } from "./tooltip.js";
+
+const ICONE_PERGUNTA = ["info", "escudo", "troca", "cotacao", "compra"];
 
 /**
- * Renderiza as 6 abas de aprofundamento (cada uma com as 5 perguntas na ordem exigida),
- * com suporte completo de teclado (Setas, Home, End) e atributos ARIA.
+ * Renderiza as 6 abas de aprofundamento com ícones, 5 perguntas em acordeão,
+ * destaque para a pergunta 5 (cálculo real) e tooltips tocáveis para termos técnicos.
  * @param {HTMLElement} container
  * @param {object} simulacao
  * @param {object} parametros
@@ -23,10 +27,9 @@ export function renderAbas(container, simulacao, parametros, estadoUI) {
 
   const panelWrap = el("div", { className: "tabpanel-wrap" });
 
-  function renderPainelAtivo() {
+  function sincronizarVisibilidade() {
     const aba = abas.find((a) => a.id === estadoUI.abaAtivaId) || abas[0];
-    const botoes = tablist.querySelectorAll('[role="tab"]');
-    botoes.forEach((btn) => {
+    tablist.querySelectorAll('[role="tab"]').forEach((btn) => {
       const ativo = btn.dataset.abaId === aba.id;
       btn.setAttribute("aria-selected", ativo ? "true" : "false");
       btn.setAttribute("tabindex", ativo ? "0" : "-1");
@@ -37,19 +40,42 @@ export function renderAbas(container, simulacao, parametros, estadoUI) {
     });
   }
 
-  abas.forEach((aba) => {
-    const listaPerguntas = el(
-      "ol",
-      { className: "perguntas-lista" },
-      aba.perguntas.map((p, index) =>
+  abas.forEach((aba, idx) => {
+    const termosUsadosNaAba = new Set();
+
+    const acordeoes = aba.perguntas.map((p, pIdx) => {
+      const ehPergunta5 = pIdx === 4;
+      const abertoPorPadrao = pIdx === 0 || ehPergunta5;
+
+      const summary = el(
+        "summary",
+        {},
         el(
-          "li",
-          { className: "pergunta-item" },
-          el("h4", {}, `${index + 1}. ${p.pergunta}`),
-          el("p", {}, p.resposta)
-        )
-      )
-    );
+          "span",
+          { style: "display:inline-flex;align-items:center;gap:8px;" },
+          criarIcone(ICONE_PERGUNTA[pIdx] || "info", { tamanho: 16 }),
+          el("span", {}, `${pIdx + 1}. ${p.pergunta}`)
+        ),
+        ehPergunta5
+          ? el("span", { className: "acordeao-badge" }, "Sua simulação")
+          : null
+      );
+
+      const conteudoResposta = renderizarTextoComGlossario(
+        p.resposta,
+        termosUsadosNaAba
+      );
+
+      return el(
+        "details",
+        {
+          className: ehPergunta5 ? "acordeao-destaque" : "",
+          open: abertoPorPadrao,
+        },
+        summary,
+        el("p", { style: "margin: 0.4rem 0 0.6rem;" }, ...conteudoResposta)
+      );
+    });
 
     const painel = el(
       "div",
@@ -59,15 +85,19 @@ export function renderAbas(container, simulacao, parametros, estadoUI) {
         id: `painel-${aba.id}`,
         "aria-labelledby": `tab-${aba.id}`,
         tabindex: "0",
+        hidden: aba.id !== estadoUI.abaAtivaId,
       },
-      el("h3", {}, `${aba.titulo} — ${aba.subtitulo}`),
-      listaPerguntas
+      el(
+        "div",
+        { style: "display:flex;align-items:center;gap:8px;margin-bottom:4px;" },
+        criarIcone(aba.id, { tamanho: 20 }),
+        el("h3", { style: "margin:0;" }, `${aba.titulo} — ${aba.subtitulo}`)
+      ),
+      ...acordeoes
     );
 
     panelWrap.appendChild(painel);
-  });
 
-  abas.forEach((aba, idx) => {
     const ativo = aba.id === estadoUI.abaAtivaId;
     const btn = el(
       "button",
@@ -82,7 +112,7 @@ export function renderAbas(container, simulacao, parametros, estadoUI) {
         dataset: { abaId: aba.id },
         onClick: () => {
           estadoUI.abaAtivaId = aba.id;
-          renderPainelAtivo();
+          sincronizarVisibilidade();
         },
         onKeydown: (e) => {
           let proximoIdx = null;
@@ -99,17 +129,18 @@ export function renderAbas(container, simulacao, parametros, estadoUI) {
             e.preventDefault();
             const proximaAba = abas[proximoIdx];
             estadoUI.abaAtivaId = proximaAba.id;
-            renderPainelAtivo();
+            sincronizarVisibilidade();
             const alvo = tablist.querySelector(`#tab-${proximaAba.id}`);
             if (alvo) alvo.focus();
           }
         },
       },
+      criarIcone(aba.id, { tamanho: 16 }),
       aba.titulo
     );
     tablist.appendChild(btn);
   });
 
-  renderPainelAtivo();
+  sincronizarVisibilidade();
   clearAndAppend(container, tablist, panelWrap);
 }
