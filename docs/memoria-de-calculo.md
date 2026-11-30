@@ -2,7 +2,10 @@
 
 > *Simulação educativa. Não movimenta dinheiro nem representa uma oferta de investimento.*
 
-Este documento registra a memória de cálculo exata do projeto **Rota Global**, implementada em [simulador.js](file:///home/vtbvn/.gemini/antigravity/scratch/stitch-rota-global/src/engine/simulador.js) a partir da fonte única [parametros.json](file:///home/vtbvn/.gemini/antigravity/scratch/stitch-rota-global/data/parametros.json).
+Este documento registra a memória de cálculo exata do projeto **Rota Global**, implementada em [simulador.js](file:///home/vtbvn/.gemini/antigravity/scratch/stitch-rota-global/src/engine/simulador.js) a partir da fonte única [parametros.json](file:///home/vtbvn/.gemini/antigravity/scratch/stitch-rota-global/data/parametros.json) (versão publicada no recibo: **`versaoTabela: "1.0.0"`**, precisão de **2 casas decimais**).
+
+> **Regra fundamental — Não some percentuais com bases distintas:**
+> O **IOF simulado (`1%`)** incide sobre o **aporte em reais (`BRL`)** antes do câmbio; o **spread (`2%`)** incide sobre a **cotação de referência (`BRL/USD`)** formando o câmbio efetivo; e a **taxa da estrutura (`US$ 10,00`)** é um **valor fixo em dólar (`USD`)** descontado após a conversão. Como atuam em etapas e moedas/bases diferentes, nunca devem ser somados como uma alíquota única.
 
 ---
 

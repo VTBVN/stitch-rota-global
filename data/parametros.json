@@ -3,6 +3,8 @@
   "grupo": "STITCH",
   "desafio": "D-2 — Quanto vira em dólar?",
   "evento": "Hacklab Glina 2026",
+  "versaoTabela": "1.0.0",
+  "precisaoCasasDecimais": 2,
   "aviso": "Simulação educativa. Não movimenta dinheiro nem representa uma oferta de investimento.",
   "dataReferencia": "2026-11-30",
   "regraArredondamentoMonetario": "Centavos em cada etapa (half-up / padrão monetário)",

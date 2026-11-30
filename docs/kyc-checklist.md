@@ -1,29 +1,39 @@
 # Checklist e Documentos KYC Fictícios
 
-> *Simulação educativa. Todos os dados cadastrais abaixo são fictícios e não representam envio real de documentos.*
+> *Simulação educativa. Todos os dados cadastrais abaixo são fictícios (`TESTE-001`), sem CPF válido, sem imagem de documento real e sem assinatura de terceiro.*
 
 ## Princípio de Separação: Pendência Documental ≠ Cobrança
 
-No desafio D-2 do Hacklab Glina 2026, o usuário precisa enxergar claramente os documentos exigidos em uma operação simulada e saber o que está **presente** ou **pendente**, junto com a **próxima ação recomendada**.
+No desafio **D-2 — "Quanto vira em dólar?"** do Hacklab Glina 2026, o usuário precisa enxergar claramente os documentos didáticos da operação simulada e saber se cada item está **`recebido`**, **`pendente`** ou **`precisa de revisão`**, junto com uma orientação compreensível.
 
-Regra central de interface e modelagem:
-- **Pendências documentais aparecem em seção separada do cálculo de custos.**
-- A ausência de um documento na simulação **não gera multa, tarifa extra nem alteração nas alíquotas ou na cotação**.
-- Os dados estruturados deste checklist ficam em [kyc-documentos.json](file:///home/vtbvn/.gemini/antigravity/scratch/stitch-rota-global/data/kyc-documentos.json).
+Regras centrais de interface e modelagem:
+- **Pendências ou revisões documentais aparecem em seção separada do cálculo de custos.**
+- Uma situação cadastral pendente ou inconsistente **nunca aparece como desconto financeiro, multa ou taxa** nem representa aprovação real de identidade.
+- O conjunto utiliza identificador sintético **`TESTE-001`**, endereço inventado e declaração fictícia de origem dos recursos, definidos em [kyc-documentos.json](file:///home/vtbvn/.gemini/antigravity/scratch/stitch-rota-global/data/kyc-documentos.json).
 
 ---
 
-## Documentos Simulados no Protótipo
+## Documentos Simulados (Identificador `TESTE-001`)
 
-| Documento | Status na simulação | Impacta o cálculo de custos? | Próxima ação |
+| Documento | Status padrão na demonstração | Impacta o cálculo de custos? | Próxima ação / Orientação |
 | --- | --- | --- | --- |
-| **Ficha Cadastral Simplificada (Fictícia)** | Presente | Não | Nenhuma ação necessária — documento validado na simulação. |
-| **Comprovante de Endereço Simulado** | Presente | Não | Nenhuma ação necessária — endereço confirmado para o cenário demonstrativo. |
-| **Declaração de Origem dos Recursos (Fictícia)** | Pendente | Não | Confirmar na ficha simulada a origem fictícia dos recursos (ex.: reserva de salário) para liberar o registro completo da operação. |
+| **Ficha Cadastral Simplificada (Fictícia — `TESTE-001`)** | `recebido` | Não | Nenhuma ação necessária — ficha sintética recebida na simulação. |
+| **Comprovante de Endereço Inventado (Fictício)** | `recebido` | Não | Nenhuma ação necessária — endereço inventado confirmado para o cenário demonstrativo. |
+| **Declaração de Origem dos Recursos (Fictícia)** | `pendente` | Não | Informar na declaração simulada a origem fictícia dos recursos (ex.: reserva de salário) para concluir o checklist cadastral. |
+
+---
+
+## Os 3 Casos de Teste KYC do Protótipo
+
+O arquivo [kyc-documentos.json](file:///home/vtbvn/.gemini/antigravity/scratch/stitch-rota-global/data/kyc-documentos.json) também define os 3 casos didáticos para testar a interface e o entendimento do usuário:
+
+1. **Todos os documentos presentes (`todos_presentes`):** Os três itens com status `recebido` e checklist completo.
+2. **Comprovante ausente (`comprovante_ausente`):** Ficha `recebido`, Declaração `recebido` e Comprovante de Endereço `pendente` (com orientação para enviar um comprovante fictício recente, mantendo os cálculos inalterados).
+3. **Dados inconsistentes (`dados_inconsistentes`):** Declaração de Origem com status `precisa de revisão` devido a divergência fictícia em relação à ficha `TESTE-001`, orientando revisão cadastral sem qualquer impacto financeiro.
 
 ---
 
 ## Como Explicar ao Usuário
 
-- **Por que esses documentos aparecem?** Em operações reais de câmbio e investimento internacional, instituições financeiras precisam cumprir etapas de verificação cadastral (conhecidas como *KYC — Know Your Customer*).
-- **O que acontece se houver pendência?** Na simulação, a pessoa continua podendo simular e conferir toda a conta normalmente. A pendência apenas sinaliza que, antes de concluir um registro formal, seria necessário completar o documento indicado.
+- **Por que esses documentos aparecem?** Em operações reais de câmbio e investimento internacional, instituições financeiras precisam cumprir etapas de verificação cadastral (*KYC — Know Your Customer* — identificação, verificação e diligência).
+- **O que acontece se houver pendência ou revisão?** Na simulação, a pessoa continua podendo simular e conferir toda a conta normalmente. A sinalização indica apenas o passo cadastral necessário, separado de qualquer cobrança.

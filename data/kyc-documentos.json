@@ -1,49 +1,114 @@
 {
-  "aviso": "Documentos cadastrais (KYC) totalmente fictícios para fins educativos no Hacklab Glina 2026. Pendências documentais não alteram os cálculos de custos ou de conversão.",
+  "aviso": "Documentos cadastrais (KYC) totalmente fictícios para fins educativos no Hacklab Glina 2026. Não geram CPF válido, imagem de documento real ou assinatura de terceiro. Uma pendência ou revisão documental nunca aparece como desconto financeiro nem representa aprovação real de identidade.",
   "impactaCustos": false,
   "separadoDoCalculo": true,
+  "statusPermitidos": ["recebido", "pendente", "precisa de revisão"],
   "documentos": [
     {
       "id": "ficha_cadastral",
       "nome": "Ficha Cadastral Simplificada (Fictícia)",
-      "descricao": "Dados básicos de identificação do participante na simulação educativa.",
-      "status": "presente",
+      "descricao": "Dados básicos sintéticos de identificação do participante na simulação educativa.",
+      "status": "recebido",
       "obrigatorio": true,
-      "proximaAcao": "Nenhuma ação necessária — documento validado na simulação.",
+      "proximaAcao": "Nenhuma ação necessária — ficha sintética recebida na simulação.",
       "impactaCustos": false,
       "dadosFicticios": {
+        "identificador": "TESTE-001",
         "nomeCompleto": "Marina Oliveira Santos (Fictício)",
-        "cpfSimulado": "000.000.000-00",
         "paisResidencia": "Brasil",
         "perfilSimulado": "Investidor iniciante — ambiente didático"
       }
     },
     {
       "id": "comprovante_endereco",
-      "nome": "Comprovante de Endereço Simulado",
-      "descricao": "Registro fictício para demonstrar a etapa de verificação de residência em operações internacionais.",
-      "status": "presente",
+      "nome": "Comprovante de Endereço Inventado (Fictício)",
+      "descricao": "Registro didático para demonstrar a verificação de endereço em operações internacionais, sem imagem real.",
+      "status": "recebido",
       "obrigatorio": true,
-      "proximaAcao": "Nenhuma ação necessária — endereço confirmado para o cenário demonstrativo.",
+      "proximaAcao": "Nenhuma ação necessária — endereço inventado confirmado para o cenário demonstrativo.",
       "impactaCustos": false,
       "dadosFicticios": {
-        "tipoDocumento": "Conta de energia elétrica (simulada)",
-        "endereco": "Rua da Transparência, 100 — São Paulo/SP (Fictício)",
+        "identificador": "TESTE-001",
+        "tipoDocumento": "Comprovante sintético de residência (texto simulado)",
+        "endereco": "Rua da Transparência, 100 — Cidade Exemplo/SP (Inventado)",
         "dataEmissao": "2026-11-10"
       }
     },
     {
       "id": "declaracao_origem_recursos",
       "nome": "Declaração de Origem dos Recursos (Fictícia)",
-      "descricao": "Informação declaratória sobre a origem dos reais usados no aporte simulado.",
+      "descricao": "Informação declaratória fictícia sobre a origem dos reais usados no aporte simulado, sem assinatura de terceiro.",
       "status": "pendente",
       "obrigatorio": true,
-      "proximaAcao": "Confirmar na ficha simulada a origem fictícia dos recursos (ex.: reserva de salário) para liberar o registro completo da operação.",
+      "proximaAcao": "Informar na declaração simulada a origem fictícia dos recursos (ex.: reserva de salário) para concluir o checklist cadastral.",
       "impactaCustos": false,
       "dadosFicticios": {
+        "identificador": "TESTE-001",
         "origemDeclarada": "Aguardando preenchimento pelo usuário na demonstração",
         "moeda": "BRL",
-        "observacao": "Pendência cadastral impede apenas a conclusão formal simulada, sem gerar multa ou taxa."
+        "observacao": "Pendência cadastral impede apenas a conclusão formal simulada, sem gerar desconto financeiro."
+      }
+    }
+  ],
+  "casosTesteKyc": [
+    {
+      "id": "todos_presentes",
+      "nome": "Caso 1 — Todos os documentos presentes",
+      "identificador": "TESTE-001",
+      "impactaCustos": false,
+      "estados": {
+        "ficha_cadastral": {
+          "status": "recebido",
+          "orientacao": "Ficha TESTE-001 recebida e conferida na simulação."
+        },
+        "comprovante_endereco": {
+          "status": "recebido",
+          "orientacao": "Comprovante de endereço inventado recebido."
+        },
+        "declaracao_origem_recursos": {
+          "status": "recebido",
+          "orientacao": "Declaração de origem dos recursos recebida. Checklist completo."
+        }
+      }
+    },
+    {
+      "id": "comprovante_ausente",
+      "nome": "Caso 2 — Comprovante ausente",
+      "identificador": "TESTE-001",
+      "impactaCustos": false,
+      "estados": {
+        "ficha_cadastral": {
+          "status": "recebido",
+          "orientacao": "Ficha TESTE-001 recebida."
+        },
+        "comprovante_endereco": {
+          "status": "pendente",
+          "orientacao": "Envie um comprovante de endereço fictício recente para concluir o checklist. Os valores da simulação não mudam."
+        },
+        "declaracao_origem_recursos": {
+          "status": "recebido",
+          "orientacao": "Declaração de origem dos recursos recebida."
+        }
+      }
+    },
+    {
+      "id": "dados_inconsistentes",
+      "nome": "Caso 3 — Dados inconsistentes",
+      "identificador": "TESTE-001",
+      "impactaCustos": false,
+      "estados": {
+        "ficha_cadastral": {
+          "status": "recebido",
+          "orientacao": "Ficha TESTE-001 recebida."
+        },
+        "comprovante_endereco": {
+          "status": "recebido",
+          "orientacao": "Comprovante de endereço inventado recebido."
+        },
+        "declaracao_origem_recursos": {
+          "status": "precisa de revisão",
+          "orientacao": "O nome ou a origem declarada diverge da ficha TESTE-001. Revise os dados fictícios informados; não há cobrança nem multa por isso."
+        }
       }
     }
   ]

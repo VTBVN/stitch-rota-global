@@ -104,6 +104,8 @@ export function simularAporte(
   );
 
   const origem = {
+    versaoTabela: parametros.versaoTabela,
+    precisaoCasasDecimais: parametros.precisaoCasasDecimais,
     dataReferencia: parametros.dataReferencia,
     moedaEntrada: regras.moedaEntrada,
     moedaInvestimento: regras.moedaInvestimento,
@@ -119,18 +121,31 @@ export function simularAporte(
   };
 
   if (valorConvertidoUsd < minimoNecessarioUsd) {
+    const motivoNaoConclusao =
+      valorConvertidoUsd < regras.taxaEstruturaUsd
+        ? `O valor convertido (US$ ${valorConvertidoUsd.toFixed(
+            2
+          )}) é insuficiente até mesmo para cobrir a taxa da estrutura (US$ ${regras.taxaEstruturaUsd.toFixed(
+            2
+          )}). Nenhuma compra ou cobrança foi registrada na carteira.`
+        : `O valor convertido (US$ ${valorConvertidoUsd.toFixed(
+            2
+          )}) cobre a taxa da estrutura (US$ ${regras.taxaEstruturaUsd.toFixed(
+            2
+          )}), mas o restante (US$ ${roundCents(
+            valorConvertidoUsd - regras.taxaEstruturaUsd
+          ).toFixed(
+            2
+          )}) é menor que 1 cota inteira (US$ ${regras.precoInicialCotaUsd.toFixed(
+            2
+          )}). Nenhuma compra ou cobrança foi registrada na carteira.`;
+
     return {
       valido: true,
       concluida: false,
       mensagem:
         "Com este valor e estas condições, a compra não seria concluída. Veja a conta para entender o motivo.",
-      motivoNaoConclusao: `O valor convertido (US$ ${valorConvertidoUsd.toFixed(
-        2
-      )}) é menor que o mínimo necessário para cobrir a taxa da estrutura (US$ ${regras.taxaEstruturaUsd.toFixed(
-        2
-      )}) e comprar ao menos 1 cota inteira (US$ ${regras.precoInicialCotaUsd.toFixed(
-        2
-      )}). Nenhuma compra ou cobrança foi registrada na carteira.`,
+      motivoNaoConclusao,
       aporteBrl: aporte,
       cenario,
       iofBrl,

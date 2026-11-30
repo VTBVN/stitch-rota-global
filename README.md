@@ -52,7 +52,8 @@ stitch-rota-global/
 │   ├── kyc-checklist.md             # Documentos fictícios e separação entre pendência e cobrança
 │   ├── entregas-hacklab.md          # Prazos, entregáveis, critérios do edital e pontos de atenção
 │   ├── declaracao-uso-ia.md         # Modelo de declaração obrigatória de uso de IA
-│   └── validacao-usuarios.md        # Roteiro de validação e teste de compreensão com usuários
+│   ├── validacao-usuarios.md        # Roteiro de validação e teste de compreensão com usuários
+│   └── referencias.md               # Referências comentadas (BCB VET, FATF/GAFI, Decimal) e termos
 ├── src/
 │   └── engine/
 │       └── simulador.js             # Motor determinístico da jornada, comparação A/B e carteira

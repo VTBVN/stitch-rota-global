@@ -11,6 +11,9 @@ import {
 const parametros = JSON.parse(
   readFileSync(new URL("../data/parametros.json", import.meta.url), "utf8")
 );
+const kycData = JSON.parse(
+  readFileSync(new URL("../data/kyc-documentos.json", import.meta.url), "utf8")
+);
 
 test("Cenário A com aporte de R$ 1.020,00 (18 cotas e US$ 8,00 de sobra)", () => {
   const res = simularAporte(1020, "A", parametros);
@@ -55,6 +58,8 @@ test("Cenário A com aporte de R$ 10.200,00 (197 cotas e efeito do spread em USD
   assert.equal(res.disponivelCotasUsd, 1970.0);
   assert.equal(res.cotas, 197);
   assert.equal(res.saldoRestanteUsd, 0.0);
+  assert.equal(res.origem.versaoTabela, "1.0.0");
+  assert.equal(res.origem.precisaoCasasDecimais, 2);
 });
 
 test("Cenário B com aporte de R$ 10.200,00 (179 cotas) e comparação A vs B", () => {
@@ -75,8 +80,17 @@ test("Cenário B com aporte de R$ 10.200,00 (179 cotas) e comparação A vs B", 
   assert.equal(comp.diferencaCotacaoEfetivaBrl, 0.51);
 });
 
-test("Tratamento de entradas inválidas, zero e aportes insuficientes", () => {
-  for (const entradaInvalida of [0, -100, null, undefined, "", Number.NaN]) {
+test("Tratamento de entradas inválidas, zero, texto inválido e aportes insuficientes", () => {
+  for (const entradaInvalida of [
+    0,
+    -100,
+    null,
+    undefined,
+    "",
+    "abc",
+    "R$ dez",
+    Number.NaN,
+  ]) {
     const res = simularAporte(entradaInvalida, "A", parametros);
     assert.equal(res.valido, false);
     assert.equal(res.concluida, false);
@@ -85,16 +99,31 @@ test("Tratamento de entradas inválidas, zero e aportes insuficientes", () => {
     assert.equal(res.saldoRestanteUsd, 0);
   }
 
-  const insuficiente = simularAporte(50, "A", parametros);
-  assert.equal(insuficiente.valido, true);
-  assert.equal(insuficiente.concluida, false);
+  // Valor insuficiente até para a tarifa fixa (US$ 10,00)
+  const insuficienteTarifa = simularAporte(40, "A", parametros);
+  assert.equal(insuficienteTarifa.valido, true);
+  assert.equal(insuficienteTarifa.concluida, false);
+  assert.ok(insuficienteTarifa.valorConvertidoUsd < 10);
   assert.equal(
-    insuficiente.mensagem,
+    insuficienteTarifa.mensagem,
     "Com este valor e estas condições, a compra não seria concluída. Veja a conta para entender o motivo."
   );
-  assert.equal(insuficiente.cotas, 0);
-  assert.equal(insuficiente.taxaEstruturaUsd, 0);
-  assert.equal(insuficiente.saldoRestanteUsd, 0);
+  assert.equal(insuficienteTarifa.cotas, 0);
+  assert.equal(insuficienteTarifa.taxaEstruturaUsd, 0);
+  assert.equal(insuficienteTarifa.saldoRestanteUsd, 0);
+  assert.equal(insuficienteTarifa.origem.versaoTabela, "1.0.0");
+
+  // Valor suficiente para a tarifa (US$ 10,00), mas insuficiente para 1 cota inteira (US$ 10,00)
+  const insuficienteCota = simularAporte(80, "A", parametros);
+  assert.equal(insuficienteCota.valido, true);
+  assert.equal(insuficienteCota.concluida, false);
+  assert.ok(
+    insuficienteCota.valorConvertidoUsd >= 10 &&
+      insuficienteCota.valorConvertidoUsd < 20
+  );
+  assert.equal(insuficienteCota.cotas, 0);
+  assert.equal(insuficienteCota.taxaEstruturaUsd, 0);
+  assert.equal(insuficienteCota.saldoRestanteUsd, 0);
 });
 
 test("Linha do tempo da carteira com 197 cotas reproduz os 4 acontecimentos oficiais", () => {
@@ -116,4 +145,33 @@ test("roundCents mantém precisão de centavos em divisões e multiplicações",
   assert.equal(roundCents(1.005), 1.01);
   assert.equal(roundCents(10098 / 5.61), 1800);
   assert.equal(roundCents(2019.6 - 1980), 39.6);
+});
+
+test("Estrutura KYC usa TESTE-001, não impacta custos e contempla os 3 casos oficiais", () => {
+  assert.equal(kycData.impactaCustos, false);
+  assert.equal(kycData.separadoDoCalculo, true);
+  assert.deepEqual(kycData.statusPermitidos, [
+    "recebido",
+    "pendente",
+    "precisa de revisão",
+  ]);
+
+  for (const doc of kycData.documentos) {
+    assert.equal(doc.dadosFicticios.identificador, "TESTE-001");
+    assert.equal(doc.impactaCustos, false);
+    assert.ok(kycData.statusPermitidos.includes(doc.status));
+  }
+
+  assert.deepEqual(
+    kycData.casosTesteKyc.map((c) => c.id),
+    ["todos_presentes", "comprovante_ausente", "dados_inconsistentes"]
+  );
+
+  for (const caso of kycData.casosTesteKyc) {
+    assert.equal(caso.identificador, "TESTE-001");
+    assert.equal(caso.impactaCustos, false);
+    for (const estado of Object.values(caso.estados)) {
+      assert.ok(kycData.statusPermitidos.includes(estado.status));
+    }
+  }
 });
