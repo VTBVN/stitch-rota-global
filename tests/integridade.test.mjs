@@ -33,7 +33,8 @@ test("Aviso obrigatório está presente em parametros.json, index.html e README.
 });
 
 test("Interface e módulos não usam CDNs ou chamadas externas em tempo de execução", () => {
-  const externaRegex = /https?:\/\/(?!127\.0\.0\.1)/i;
+  // Permite apenas 127.0.0.1 (ajuda local) e o namespace padrão de SVG inline (não faz rede)
+  const externaRegex = /https?:\/\/(?!127\.0\.0\.1|www\.w3\.org\/2000\/svg)/i;
   const indexHtml = readFileSync(
     new URL("../index.html", import.meta.url),
     "utf8"
