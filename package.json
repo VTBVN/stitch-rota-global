@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Grupo STITCH — Rota Global (Desafio D-2: Quanto vira em dólar? — Hacklab Glina 2026)",
   "scripts": {
+    "start": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs"
   }
 }

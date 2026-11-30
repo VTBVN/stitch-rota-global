@@ -7,7 +7,7 @@
   "precisaoCasasDecimais": 2,
   "aviso": "Simulação educativa. Não movimenta dinheiro nem representa uma oferta de investimento.",
   "dataReferencia": "2026-11-30",
-  "regraArredondamentoMonetario": "Centavos em cada etapa (half-up / padrão monetário)",
+  "regraArredondamentoMonetario": "Centavos inteiros (half-up) em cada etapa do cálculo",
   "regras": {
     "moedaEntrada": "BRL",
     "moedaInvestimento": "USD",
@@ -44,13 +44,49 @@
     }
   },
   "aportesDemonstracaoBrl": [1020, 5100, 10200],
+  "exemplosDidaticos": {
+    "exemploMenorAporteBrl": 1020,
+    "exemploCotacaoBrl": 100,
+    "exemploCotacaoAltaBrl": 6.0,
+    "exemploArredondamentoUsd": 23,
+    "exemploArredondamentoCotaUsd": 5,
+    "exemploTaxaPequenaUsd": 100,
+    "exemploTaxaGrandeUsd": 1000
+  },
+  "situacoesNovas": [
+    {
+      "id": "nova-b-2040",
+      "cenarioId": "B",
+      "aporteBrl": 2040,
+      "titulo": "Desafio 1: Aporte de R$ 2.040,00 no Cenário B"
+    },
+    {
+      "id": "nova-a-1020",
+      "cenarioId": "A",
+      "aporteBrl": 1020,
+      "titulo": "Desafio 2: Aporte de R$ 1.020,00 no Cenário A"
+    },
+    {
+      "id": "nova-b-1400",
+      "cenarioId": "B",
+      "aporteBrl": 1400,
+      "titulo": "Desafio 3: Aporte de R$ 1.400,00 no Cenário B"
+    }
+  ],
+  "carteiraReferencia": {
+    "aporteBrl": 10200,
+    "cenarioId": "A",
+    "cotasEsperadas": 197,
+    "precoCotaInicialUsd": 10.0,
+    "cambioReferenciaInicialBrl": 5.0
+  },
   "eventosCarteira": [
     {
       "id": "registro-inicial",
       "titulo": "Registro inicial",
       "precoCotaUsd": 10.0,
       "cambioReferenciaBrl": 5.0,
-      "oQueMudou": "Compra inicial registrada com 197 cotas a US$ 10,00 cada.",
+      "oQueMudou": "Compra inicial registrada com 197 cotas a US$ 10,00 cada (dólar de referência R$ 5,00).",
       "porQueAconteceu": "Valor de entrada definido na operação simulada do Cenário A.",
       "cobrancaAdicionalUsd": 0
     },
