@@ -1,6 +1,65 @@
-import { formatarMoeda, formatarPercentual } from "../calculo/dinheiro.js";
-import { gerarReciboTexto } from "../calculo/simulador.js";
+import {
+  divRoundHalfUp,
+  fatorParaBps,
+  formatarMoeda,
+  formatarPercentual,
+  fromCents,
+  toCents,
+} from "../calculo/dinheiro.js";
+import { gerarReciboTexto, simularAporte } from "../calculo/simulador.js";
 import { clearAndAppend, el } from "./dom.js";
+import { renderFluxoDinheiro } from "./fluxo.js";
+import { criarIcone } from "./icones.js";
+
+const ROTULO_CATEGORIA = {
+  entrada: "Entrada",
+  cobranca: "Cobrança",
+  margem: "Margem no preço",
+  troca: "Troca de moeda",
+  compra: "Compra de cotas",
+  sobra: "Sobra na carteira",
+};
+
+/**
+ * Calcula dinamicamente (a partir do JSON) o menor aporte em reais
+ * capaz de pagar a taxa da estrutura e comprar 1 cota inteira.
+ */
+function calcularMinimoSugeridoBrl(cenarioId, parametros) {
+  const { regras, cenarios } = parametros;
+  const cen = cenarios[cenarioId];
+  const minUsdCents = toCents(regras.taxaEstruturaUsd) + toCents(regras.precoInicialCotaUsd);
+  const spreadBps = fatorParaBps(regras.spreadPercentual);
+  const iofBps = fatorParaBps(regras.iofSimuladoPercentual);
+  const refCents = toCents(cen.cotacaoReferenciaBrl);
+  const efetivaCents = divRoundHalfUp(refCents * (10000n + spreadBps), 10000n);
+
+  const dispNecessarioCents = divRoundHalfUp(minUsdCents * efetivaCents, 100n);
+  let estimativaCents = divRoundHalfUp(dispNecessarioCents * 10000n, 10000n - iofBps);
+
+  // Ajusta em centavos usando o motor oficial para garantir o menor valor exato
+  for (let i = 0; i < 15; i++) {
+    const abaixo = estimativaCents - 1n;
+    const testeAtual = simularAporte(fromCents(estimativaCents), cenarioId, parametros);
+    const testeAbaixo = simularAporte(fromCents(abaixo), cenarioId, parametros);
+
+    if (testeAtual.concluida && !testeAbaixo.concluida) {
+      return fromCents(estimativaCents);
+    }
+    estimativaCents = testeAtual.concluida ? estimativaCents - 1n : estimativaCents + 1n;
+  }
+  return fromCents(estimativaCents);
+}
+
+function badgeMovimento(categoria) {
+  const rotulo = ROTULO_CATEGORIA[categoria] || "Etapa";
+  const icone = categoria === "entrada" ? "compra" : categoria;
+  return el(
+    "span",
+    { className: `mov-badge mov-${categoria}` },
+    criarIcone(icone, { tamanho: 14 }),
+    rotulo
+  );
+}
 
 function criarTabelaParametros(parametros) {
   const { regras, cenarios } = parametros;
@@ -54,7 +113,12 @@ function criarTabelaParametros(parametros) {
         el(
           "thead",
           {},
-          el("tr", {}, el("th", { scope: "col" }, "Parâmetro"), el("th", { scope: "col" }, "Regra declarada"))
+          el(
+            "tr",
+            {},
+            el("th", { scope: "col" }, "Parâmetro"),
+            el("th", { scope: "col" }, "Regra declarada")
+          )
         ),
         el(
           "tbody",
@@ -69,109 +133,164 @@ function criarTabelaParametros(parametros) {
 }
 
 /**
- * Renderiza o recibo passo a passo e a memória de cálculo.
+ * Renderiza o resultado principal, fluxo visual e comprovante legível.
  * @param {HTMLElement} container
  * @param {object} simulacao
  * @param {object} parametros
+ * @param {{ onUsarMinimo?: (valor: number) => void }} [opcoes]
  */
-export function renderRecibo(container, simulacao, parametros) {
+export function renderRecibo(container, simulacao, parametros, opcoes = {}) {
   if (!simulacao || !simulacao.valido) {
     clearAndAppend(
       container,
       el(
         "div",
         { className: "callout callout-warn" },
-        el("strong", {}, "Aguardando um valor válido em reais"),
-        el("p", {}, simulacao?.motivo || "Digite um valor maior que zero para calcular.")
+        el(
+          "div",
+          { className: "callout-head" },
+          criarIcone("alerta"),
+          el("strong", {}, "Aguardando um valor válido em reais")
+        ),
+        el(
+          "p",
+          { style: "margin: 0;" },
+          simulacao?.motivo || "Digite um valor maior que zero para calcular."
+        )
       ),
       criarTabelaParametros(parametros)
     );
     return;
   }
 
-  const resumoMetricas = simulacao.concluida
-    ? el(
+  if (!simulacao.concluida) {
+    const minimoBrl = calcularMinimoSugeridoBrl(simulacao.cenario.id, parametros);
+    const faltaCents = toCents(minimoBrl) - simulacao.cents.aporteCents;
+    const faltaTexto =
+      faltaCents > 0n
+        ? `Falta ${formatarMoeda(faltaCents, "BRL")} para atingir o mínimo de ${formatarMoeda(
+            minimoBrl,
+            "BRL"
+          )} neste cenário (suficiente para pagar a taxa de ${formatarMoeda(
+            simulacao.taxaEstruturaPrevistaUsd,
+            "USD"
+          )} e comprar 1 cota inteira de ${formatarMoeda(
+            parametros.regras.precoInicialCotaUsd,
+            "USD"
+          )}).`
+        : "";
+
+    clearAndAppend(
+      container,
+      el(
         "div",
-        { className: "resumo-grid" },
+        { className: "callout callout-danger", id: "recibo-status-focus", tabindex: "-1" },
         el(
           "div",
-          { className: "metric-box" },
-          el("span", { className: "metric-label" }, "Você informou"),
-          el("strong", { className: "num" }, formatarMoeda(simulacao.aporteBrl, "BRL"))
+          { className: "callout-head" },
+          criarIcone("alerta"),
+          el("strong", {}, simulacao.mensagem)
         ),
+        el("p", {}, `${simulacao.motivoNaoConclusao} ${faltaTexto}`),
         el(
-          "div",
-          { className: "metric-box" },
-          el("span", { className: "metric-label" }, "Convertido após IOF e câmbio"),
-          el(
-            "strong",
-            { className: "num" },
-            formatarMoeda(simulacao.valorConvertidoUsd, "USD")
-          )
-        ),
-        el(
-          "div",
-          { className: "metric-box" },
-          el("span", { className: "metric-label" }, "Cotas adquiridas"),
-          el("strong", { className: "num" }, `${simulacao.cotas} cotas`)
-        ),
-        el(
-          "div",
-          { className: "metric-box" },
-          el("span", { className: "metric-label" }, "Sobra na carteira"),
-          el(
-            "strong",
-            { className: "num" },
-            formatarMoeda(simulacao.saldoRestanteUsd, "USD")
-          )
+          "button",
+          {
+            type: "button",
+            className: "btn btn-primary",
+            onClick: () => {
+              if (opcoes.onUsarMinimo) opcoes.onUsarMinimo(minimoBrl);
+            },
+          },
+          `Usar valor mínimo sugerido (${formatarMoeda(minimoBrl, "BRL")})`
         )
+      ),
+      criarTabelaParametros(parametros)
+    );
+    return;
+  }
+
+  const resumoMetricas = el(
+    "div",
+    { className: "resumo-grid", id: "recibo-status-focus", tabindex: "-1" },
+    el(
+      "div",
+      { className: "metric-box" },
+      el("span", { className: "metric-label" }, "Você enviou"),
+      el("strong", { className: "num" }, formatarMoeda(simulacao.cents.aporteCents, "BRL"))
+    ),
+    el(
+      "div",
+      { className: "metric-box" },
+      el("span", { className: "metric-label" }, "Convertido em dólar"),
+      el(
+        "strong",
+        { className: "num" },
+        formatarMoeda(simulacao.cents.valorConvertidoUsdCents, "USD")
       )
-    : el(
-        "div",
-        { className: "callout callout-danger" },
-        el("strong", {}, `⛔ ${simulacao.mensagem}`),
-        el("p", {}, simulacao.motivoNaoConclusao)
-      );
+    ),
+    el(
+      "div",
+      { className: "metric-box destaque" },
+      el("span", { className: "metric-label" }, "Cotas inteiras recebidas"),
+      el("strong", { className: "num" }, `${simulacao.cents.cotasBig.toString()} cotas`)
+    ),
+    el(
+      "div",
+      { className: "metric-box" },
+      el("span", { className: "metric-label" }, "Sobra na carteira"),
+      el(
+        "strong",
+        { className: "num" },
+        formatarMoeda(simulacao.cents.saldoRestanteUsdCents, "USD")
+      )
+    )
+  );
+
+  const fluxoVisual = renderFluxoDinheiro(simulacao, parametros);
 
   const avisoBases = el(
     "div",
     { className: "callout callout-info" },
-    el("strong", {}, "Por que não somamos os percentuais? "),
     el(
-      "span",
-      {},
-      `Cada custo atua em uma base e moeda diferente: o ${
-        parametros.regras.iofRotulo
-      } (${formatarPercentual(
+      "div",
+      { className: "callout-head" },
+      criarIcone("info"),
+      el("strong", {}, "Regra de ouro: nunca somamos percentuais de bases diferentes")
+    ),
+    el(
+      "p",
+      { style: "margin: 0;" },
+      `O ${parametros.regras.iofRotulo} (${formatarPercentual(
         parametros.regras.iofSimuladoPercentual
-      )}) incide sobre o aporte em BRL; o spread (${formatarPercentual(
+      )}) sai do aporte em reais. O spread (${formatarPercentual(
         parametros.regras.spreadPercentual
-      )}) entra no preço do dólar (${formatarMoeda(
+      )}) já entra no preço do dólar (${formatarMoeda(
         simulacao.cotacaoReferenciaBrl,
         "BRL"
       )} → ${formatarMoeda(
         simulacao.cotacaoEfetivaBrl,
         "BRL"
-      )}, diferença de ${formatarMoeda(
+      )}, efeito de ${formatarMoeda(
         simulacao.efeitoSpreadUsd,
         "USD"
-      )} já embutida no câmbio); e a taxa da estrutura (${formatarMoeda(
+      )} embutido no câmbio). Já a taxa da estrutura (${formatarMoeda(
         parametros.regras.taxaEstruturaUsd,
         "USD"
-      )}) é um valor fixo em USD após a conversão.`
+      )}) é um valor fixo em dólar.`
     )
   );
 
-  const tabelaRecibo = el(
+  // Desktop: tabela limpa com larguras definidas e sem quebra de moeda/valor
+  const tabelaDesktop = el(
     "div",
-    { className: "table-wrap" },
+    { className: "recibo-desktop table-wrap", id: "recibo-comprovante" },
     el(
       "table",
-      {},
+      { className: "tabela-recibo" },
       el(
         "caption",
         { className: "field-hint", style: "padding: 0.5rem 0.75rem; text-align: left;" },
-        `Memória de cálculo detalhada · ${simulacao.cenario.nome} · Tabela v${parametros.versaoTabela}`
+        `Comprovante detalhado · ${simulacao.cenario.nome} · Tabela v${parametros.versaoTabela}`
       ),
       el(
         "thead",
@@ -179,11 +298,10 @@ export function renderRecibo(container, simulacao, parametros) {
         el(
           "tr",
           {},
-          el("th", { scope: "col" }, "Etapa"),
-          el("th", { scope: "col" }, "Moeda"),
-          el("th", { scope: "col" }, "Base aplicada"),
+          el("th", { scope: "col" }, "Etapa e tipo"),
+          el("th", { scope: "col", className: "col-moeda" }, "Moeda"),
           el("th", { scope: "col" }, "Conta passo a passo"),
-          el("th", { scope: "col" }, "Resultado")
+          el("th", { scope: "col", className: "col-valor" }, "Resultado")
         )
       ),
       el(
@@ -192,44 +310,81 @@ export function renderRecibo(container, simulacao, parametros) {
         simulacao.linhasRecibo.map((item) =>
           el(
             "tr",
-            {},
+            { dataset: { reciboId: item.id } },
             el(
               "th",
               { scope: "row" },
-              el("div", {}, item.rotulo),
-              el("small", { className: "field-hint" }, item.explicacaoCurta)
+              el(
+                "div",
+                { style: "display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px;" },
+                badgeMovimento(item.categoriaMovimento),
+                el("span", {}, item.rotulo)
+              ),
+              el("small", { className: "field-hint" }, `${item.base}. ${item.explicacaoCurta}`)
             ),
-            el("td", {}, item.moeda),
-            el("td", {}, item.base),
+            el("td", { className: "col-moeda nowrap" }, item.moeda),
             el("td", { className: "num" }, item.conta),
-            el("td", { className: "num" }, el("strong", {}, item.valorFormatado))
+            el(
+              "td",
+              { className: "col-valor num nowrap" },
+              el("strong", {}, item.valorFormatado)
+            )
           )
         )
       )
     )
   );
 
-  const conferenciaBox = simulacao.concluida
-    ? el(
-        "div",
-        { className: "callout callout-success" },
-        el("strong", {}, "✅ Conferência matemática (prova real em dólar): "),
+  // Celular: cartões empilhados com conta e resultado
+  const cardsMobile = el(
+    "div",
+    { className: "recibo-mobile", "aria-label": "Comprovante em cartões" },
+    simulacao.linhasRecibo.map((item) =>
+      el(
+        "article",
+        { className: "recibo-item-card", dataset: { reciboId: item.id } },
         el(
-          "span",
-          { className: "num" },
-          `(${simulacao.cotas} cotas × ${formatarMoeda(
-            parametros.regras.precoInicialCotaUsd,
-            "USD"
-          )}) + ${formatarMoeda(
-            simulacao.taxaEstruturaUsd,
-            "USD"
-          )} (taxa) + ${formatarMoeda(
-            simulacao.saldoRestanteUsd,
-            "USD"
-          )} (sobra) = ${formatarMoeda(simulacao.valorConvertidoUsd, "USD")}.`
+          "div",
+          { className: "recibo-item-topo" },
+          badgeMovimento(item.categoriaMovimento),
+          el("span", { className: "field-hint nowrap" }, item.moeda)
+        ),
+        el("strong", {}, item.rotulo),
+        el("p", { className: "field-hint", style: "margin: 0;" }, `${item.base}. ${item.explicacaoCurta}`),
+        el(
+          "div",
+          { className: "recibo-item-conta" },
+          el("span", { className: "num field-hint" }, item.conta),
+          el("strong", { className: "num nowrap" }, item.valorFormatado)
         )
       )
-    : null;
+    )
+  );
+
+  const conferenciaBox = el(
+    "div",
+    { className: "callout callout-success" },
+    el(
+      "div",
+      { className: "callout-head" },
+      criarIcone("sucesso"),
+      el("strong", {}, "Conferência matemática (prova real em dólar)")
+    ),
+    el(
+      "p",
+      { className: "num", style: "margin: 0;" },
+      `(${simulacao.cents.cotasBig.toString()} × ${formatarMoeda(
+        parametros.regras.precoInicialCotaUsd,
+        "USD"
+      )}) + ${formatarMoeda(
+        simulacao.cents.taxaEstruturaUsdCents,
+        "USD"
+      )} + ${formatarMoeda(
+        simulacao.cents.saldoRestanteUsdCents,
+        "USD"
+      )} = ${formatarMoeda(simulacao.cents.valorConvertidoUsdCents, "USD")}.`
+    )
+  );
 
   const statusCopia = el("span", {
     className: "status-feedback",
@@ -257,14 +412,15 @@ export function renderRecibo(container, simulacao, parametros) {
             document.execCommand("copy");
             document.body.removeChild(area);
           }
-          statusCopia.textContent = "Recibo copiado em texto!";
+          statusCopia.textContent = "Recibo copiado em texto.";
         } catch {
           statusCopia.textContent =
             "Não foi possível copiar automaticamente; use o botão Imprimir recibo.";
         }
       },
     },
-    "📋 Copiar recibo em texto"
+    criarIcone("copiar"),
+    "Copiar recibo em texto"
   );
 
   const btnImprimir = el(
@@ -274,7 +430,8 @@ export function renderRecibo(container, simulacao, parametros) {
       className: "btn btn-secondary",
       onClick: () => window.print(),
     },
-    "🖨️ Imprimir recibo"
+    criarIcone("imprimir"),
+    "Imprimir recibo"
   );
 
   const acoes = el("div", { className: "recibo-acoes" }, btnCopiar, btnImprimir, statusCopia);
@@ -282,8 +439,10 @@ export function renderRecibo(container, simulacao, parametros) {
   clearAndAppend(
     container,
     resumoMetricas,
+    fluxoVisual,
     avisoBases,
-    tabelaRecibo,
+    tabelaDesktop,
+    cardsMobile,
     conferenciaBox,
     acoes,
     criarTabelaParametros(parametros)

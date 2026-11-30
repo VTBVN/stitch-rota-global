@@ -8,6 +8,14 @@ import { clearAndAppend, el } from "./dom.js";
 import { renderKyc } from "./kyc.js";
 import { renderRecibo } from "./recibo.js";
 
+const STEPS_VALIDOS = new Set([
+  "simular",
+  "entender",
+  "praticar",
+  "depois",
+  "documentos",
+]);
+
 async function carregarJson(caminho) {
   const resposta = await fetch(caminho, { cache: "no-store" });
   if (!resposta.ok) {
@@ -20,24 +28,31 @@ function formatarValorInput(numero) {
   return numero.toFixed(2).replace(".", ",");
 }
 
+function resolverStepDoHash() {
+  const bruto = (window.location.hash || "").replace(/^#/, "");
+  if (STEPS_VALIDOS.has(bruto)) {
+    return bruto;
+  }
+  return "simular";
+}
+
 async function iniciar() {
   const [parametros, kycData] = await Promise.all([
     carregarJson("./data/parametros.json"),
     carregarJson("./data/kyc-documentos.json"),
   ]);
 
-  // Preenche textos vindos do JSON sem valores fixos
   const avisoTopo = document.getElementById("aviso-topo");
   const avisoRodape = document.getElementById("aviso-rodape");
   const versaoBadge = document.getElementById("versao-tabela-badge");
   if (avisoTopo) avisoTopo.textContent = parametros.aviso;
   if (avisoRodape) avisoRodape.textContent = parametros.aviso;
-  if (versaoBadge) versaoBadge.textContent = `v${parametros.versaoTabela}`;
+  if (versaoBadge) versaoBadge.textContent = `Tabela v${parametros.versaoTabela}`;
 
   const form = document.getElementById("form-simulador");
   const aporteInput = document.getElementById("aporte-input");
   const erroAporte = document.getElementById("erro-aporte");
-  const cenarioSelect = document.getElementById("cenario-select");
+  const cenarioRadiogroup = document.getElementById("cenario-radiogroup");
   const botoesDemoWrap = document.getElementById("botoes-demo");
 
   const containerRecibo = document.getElementById("resultado-recibo");
@@ -47,13 +62,19 @@ async function iniciar() {
   const containerCarteira = document.getElementById("conteudo-carteira");
   const containerKyc = document.getElementById("conteudo-kyc");
 
+  const listaCenarios = Object.values(parametros.cenarios);
+
   const estadoUI = {
+    stepAtivo: resolverStepDoHash(),
     aporteTexto: formatarValorInput(parametros.carteiraReferencia.aporteBrl),
     cenarioId: parametros.carteiraReferencia.cenarioId,
     abaAtivaId: "iof",
+    indiceItemOnde: 0,
     respostasOnde: {},
     nivelPistaOnde: 0,
+    concluiuOnde: false,
     indiceSituacaoNova: 0,
+    desafioAtualId: null,
     tentativaNovaCotas: "",
     tentativaNovaSobra: "",
     nivelPistaNova: 0,
@@ -62,21 +83,89 @@ async function iniciar() {
     casoKycId: kycData.casosTesteKyc?.[0]?.id || "todos_presentes",
   };
 
-  // Preenche cenários a partir de data/parametros.json
-  clearAndAppend(
-    cenarioSelect,
-    Object.values(parametros.cenarios).map((cen) =>
-      el(
-        "option",
-        { value: cen.id, selected: cen.id === estadoUI.cenarioId },
-        `${cen.nome} — câmbio efetivo ${formatarMoeda(cen.cotacaoEfetivaBrl, "BRL")}`
-      )
-    )
-  );
+  function aplicarStepVisual(stepId, moverFoco = false) {
+    estadoUI.stepAtivo = STEPS_VALIDOS.has(stepId) ? stepId : "simular";
+
+    document.querySelectorAll("[data-step-panel]").forEach((painel) => {
+      painel.hidden = painel.dataset.stepPanel !== estadoUI.stepAtivo;
+    });
+
+    document.querySelectorAll("nav [data-step]").forEach((link) => {
+      if (link.dataset.step === estadoUI.stepAtivo) {
+        link.setAttribute("aria-current", "step");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+
+    if (moverFoco) {
+      const painelAtivo = document.querySelector(
+        `[data-step-panel="${estadoUI.stepAtivo}"]`
+      );
+      const heading = painelAtivo?.querySelector("h2");
+      if (heading) {
+        heading.setAttribute("tabindex", "-1");
+        heading.focus({ preventScroll: false });
+      }
+    }
+  }
+
+  function renderSeletorCenario() {
+    clearAndAppend(
+      cenarioRadiogroup,
+      listaCenarios.map((cen, idx) => {
+        const selecionado = cen.id === estadoUI.cenarioId;
+        return el(
+          "button",
+          {
+            type: "button",
+            role: "radio",
+            className: "radio-card-btn",
+            "aria-checked": selecionado ? "true" : "false",
+            tabindex: selecionado ? "0" : "-1",
+            dataset: { cenarioId: cen.id },
+            onClick: () => {
+              estadoUI.cenarioId = cen.id;
+              estadoUI.respostasOnde = {};
+              estadoUI.indiceItemOnde = 0;
+              estadoUI.concluiuOnde = false;
+              estadoUI.nivelPistaOnde = 0;
+              renderSeletorCenario();
+              atualizarTudo();
+            },
+            onKeydown: (e) => {
+              let novoIdx = null;
+              if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                novoIdx = (idx + 1) % listaCenarios.length;
+              } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                novoIdx = (idx - 1 + listaCenarios.length) % listaCenarios.length;
+              }
+              if (novoIdx !== null) {
+                e.preventDefault();
+                estadoUI.cenarioId = listaCenarios[novoIdx].id;
+                renderSeletorCenario();
+                const proximo = cenarioRadiogroup.querySelector(
+                  `[data-cenario-id="${estadoUI.cenarioId}"]`
+                );
+                if (proximo) proximo.focus();
+                atualizarTudo();
+              }
+            },
+          },
+          el("span", { className: "radio-card-titulo" }, cen.nome),
+          el(
+            "span",
+            { className: "radio-card-sub num" },
+            `Câmbio efetivo: ${formatarMoeda(cen.cotacaoEfetivaBrl, "BRL")}`
+          )
+        );
+      })
+    );
+  }
 
   aporteInput.value = estadoUI.aporteTexto;
+  renderSeletorCenario();
 
-  // Preenche atalhos de demonstração a partir de data/parametros.json
   clearAndAppend(
     botoesDemoWrap,
     parametros.aportesDemonstracaoBrl.map((valor) =>
@@ -89,6 +178,8 @@ async function iniciar() {
             estadoUI.aporteTexto = formatarValorInput(valor);
             aporteInput.value = estadoUI.aporteTexto;
             estadoUI.respostasOnde = {};
+            estadoUI.indiceItemOnde = 0;
+            estadoUI.concluiuOnde = false;
             estadoUI.nivelPistaOnde = 0;
             atualizarTudo();
           },
@@ -98,7 +189,7 @@ async function iniciar() {
     )
   );
 
-  function atualizarTudo() {
+  function atualizarTudo(focarResultado = false) {
     const simulacao = simularAporte(
       estadoUI.aporteTexto,
       estadoUI.cenarioId,
@@ -115,7 +206,13 @@ async function iniciar() {
       aporteInput.removeAttribute("aria-invalid");
     }
 
-    renderRecibo(containerRecibo, simulacao, parametros);
+    renderRecibo(containerRecibo, simulacao, parametros, {
+      onUsarMinimo: (minimoBrl) => {
+        estadoUI.aporteTexto = formatarValorInput(minimoBrl);
+        aporteInput.value = estadoUI.aporteTexto;
+        atualizarTudo(true);
+      },
+    });
     renderComparacao(
       containerComparacao,
       estadoUI.aporteTexto,
@@ -126,26 +223,39 @@ async function iniciar() {
     renderAtividades(containerAtividades, simulacao, parametros, estadoUI);
     renderCarteira(containerCarteira, parametros, estadoUI);
     renderKyc(containerKyc, kycData, simulacao, estadoUI);
+
+    if (focarResultado) {
+      const alvoFoco = document.getElementById("recibo-status-focus");
+      if (alvoFoco) {
+        alvoFoco.focus({ preventScroll: false });
+      } else if (!simulacao.valido) {
+        aporteInput.focus();
+      }
+    }
   }
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     estadoUI.aporteTexto = aporteInput.value;
-    estadoUI.cenarioId = cenarioSelect.value;
     estadoUI.respostasOnde = {};
+    estadoUI.indiceItemOnde = 0;
+    estadoUI.concluiuOnde = false;
     estadoUI.nivelPistaOnde = 0;
-    atualizarTudo();
+    atualizarTudo(true);
   });
 
-  cenarioSelect.addEventListener("change", () => {
-    estadoUI.aporteTexto = aporteInput.value;
-    estadoUI.cenarioId = cenarioSelect.value;
-    estadoUI.respostasOnde = {};
-    estadoUI.nivelPistaOnde = 0;
-    atualizarTudo();
+  window.addEventListener("hashchange", () => {
+    aplicarStepVisual(resolverStepDoHash(), true);
   });
 
-  atualizarTudo();
+  document.querySelectorAll("[data-go-step]").forEach((link) => {
+    link.addEventListener("click", () => {
+      window.scrollTo({ top: 0 });
+    });
+  });
+
+  aplicarStepVisual(estadoUI.stepAtivo, false);
+  atualizarTudo(false);
 }
 
 iniciar().catch((err) => {
