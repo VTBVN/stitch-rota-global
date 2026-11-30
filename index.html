@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rota Global — Quanto vira em dólar? | Grupo STITCH</title>
+    <meta
+      name="description"
+      content="Simulador educativo do Grupo STITCH para o Desafio D-2 do Hacklab Glina 2026: entenda passo a passo quanto de reais vira cotas em dólar."
+    />
+    <link rel="stylesheet" href="./src/ui/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
+
+    <div
+      class="aviso-obrigatorio"
+      role="region"
+      aria-label="Aviso educativo obrigatório"
+    >
+      <div class="container aviso-conteudo">
+        <span aria-hidden="true">ℹ️</span>
+        <strong id="aviso-topo">
+          Simulação educativa. Não movimenta dinheiro nem representa uma oferta de investimento.
+        </strong>
+      </div>
+    </div>
+
+    <div id="aviso-file-protocol" class="container aviso-tecnico" hidden role="alert">
+      <p>
+        <strong>Atenção ao abrir direto pelo arquivo local:</strong> seu navegador bloqueia
+        carregamento de arquivos JSON via <code>file://</code>. Para rodar localmente offline,
+        execute <code>npm start</code> ou <code>python3 -m http.server 4173</code> na pasta do
+        projeto e acesse <code>http://127.0.0.1:4173</code>.
+      </p>
+    </div>
+
+    <header class="site-header">
+      <div class="container">
+        <p class="eyebrow">Grupo STITCH · Hacklab Glina 2026 · Desafio D-2</p>
+        <h1 id="titulo-projeto">Rota Global — Quanto vira em dólar?</h1>
+        <p class="lead">
+          Neste ambiente fictício, você troca reais por dólares e compra cotas de uma cesta de
+          investimentos. Mostramos cada custo, na sua própria base, e acompanhamos o que pode
+          acontecer depois.
+        </p>
+
+        <nav class="site-nav" aria-label="Seções do simulador">
+          <ul class="nav-lista">
+            <li><a class="nav-link" href="#sec-simulador">1. Simulador e Recibo</a></li>
+            <li><a class="nav-link" href="#sec-comparacao">2. Comparar A × B</a></li>
+            <li><a class="nav-link" href="#sec-aprofundar">3. Entender em 5 Perguntas</a></li>
+            <li><a class="nav-link" href="#sec-praticar">4. Praticar Sozinho</a></li>
+            <li><a class="nav-link" href="#sec-carteira">5. Carteira Simulada</a></li>
+            <li><a class="nav-link" href="#sec-kyc">6. Checklist KYC Fictício</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="conteudo-principal" class="container main-stack">
+      <section id="sec-simulador" class="card" aria-labelledby="titulo-simulador">
+        <div class="section-head">
+          <h2 id="titulo-simulador">1. Simulador e Recibo Passo a Passo</h2>
+          <p class="section-sub">
+            Informe um único valor em reais (BRL). Todos os números abaixo vêm da tabela pública
+            de parâmetros fictícios (<span id="versao-tabela-badge">v1.0.0</span>).
+          </p>
+        </div>
+
+        <form id="form-simulador" class="simulador-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="aporte-input">Quanto você quer simular em reais (BRL)?</label>
+              <input
+                id="aporte-input"
+                name="aporte"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                aria-describedby="ajuda-aporte erro-aporte"
+              />
+              <p id="ajuda-aporte" class="field-hint">
+                Aceita vírgula ou ponto decimal (ex.: 10.200,00 ou 1020.50).
+              </p>
+              <p id="erro-aporte" class="field-error" role="alert" hidden></p>
+            </div>
+
+            <div class="field">
+              <label for="cenario-select">Cenário de cotação</label>
+              <select id="cenario-select" name="cenario"></select>
+              <p id="ajuda-cenario" class="field-hint">
+                Altera apenas a cotação de referência do dólar.
+              </p>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Calcular caminho do dinheiro</button>
+            <div class="atalhos-wrap" role="group" aria-label="Aportes de demonstração">
+              <span class="atalhos-label">Exemplos rápidos:</span>
+              <div id="botoes-demo" class="atalhos-botoes"></div>
+            </div>
+          </div>
+        </form>
+
+        <div id="resultado-recibo" aria-live="polite" class="resultado-area"></div>
+      </section>
+
+      <section id="sec-comparacao" class="card" aria-labelledby="titulo-comparacao">
+        <div class="section-head">
+          <h2 id="titulo-comparacao">2. Comparação de Cenários (A × B)</h2>
+          <p class="section-sub">
+            Mesmo aporte em reais comparado lado a lado para enxergar o efeito de mudar apenas a
+            cotação de referência.
+          </p>
+        </div>
+        <div id="conteudo-comparacao" aria-live="polite"></div>
+      </section>
+
+      <section id="sec-aprofundar" class="card" aria-labelledby="titulo-aprofundar">
+        <div class="section-head">
+          <h2 id="titulo-aprofundar">3. Entenda Cada Etapa em 5 Perguntas</h2>
+          <p class="section-sub">
+            Escolha um assunto abaixo para ver o que é, por que existe, como afeta seu dinheiro,
+            por que muda e como foi calculado na sua simulação atual.
+          </p>
+        </div>
+        <div id="conteudo-abas"></div>
+      </section>
+
+      <section id="sec-praticar" class="card" aria-labelledby="titulo-praticar">
+        <div class="section-head">
+          <h2 id="titulo-praticar">4. Praticar: Onde Mudou e Situação Nova</h2>
+          <p class="section-sub">
+            Teste se você consegue distinguir o que foi cobrança do que foi apenas troca de
+            moeda — e depois resolva uma situação nova no seu ritmo, sem limite de tempo.
+          </p>
+        </div>
+        <div id="conteudo-atividades"></div>
+      </section>
+
+      <section id="sec-carteira" class="card" aria-labelledby="titulo-carteira">
+        <div class="section-head">
+          <h2 id="titulo-carteira">5. Carteira Simulada — O Que Acontece Depois</h2>
+          <p class="section-sub">
+            Acompanhe os 4 acontecimentos fictícios da carteira de demonstração e entenda por que
+            o resultado em dólar pode andar separado do equivalente em reais.
+          </p>
+        </div>
+        <div id="conteudo-carteira"></div>
+      </section>
+
+      <section id="sec-kyc" class="card" aria-labelledby="titulo-kyc">
+        <div class="section-head">
+          <h2 id="titulo-kyc">6. Checklist de Documentos KYC (Fictício e Separado)</h2>
+          <p class="section-sub">
+            Identificador sintético <strong>TESTE-001</strong>. Nenhuma pendência ou revisão
+            documental muda o cálculo financeiro acima.
+          </p>
+        </div>
+        <div id="conteudo-kyc"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <p><strong>Grupo STITCH</strong> · Rota Global (Desafio D-2: Quanto vira em dólar?)</p>
+          <p>Hacklab Glina 2026 · Código offline sem dependências externas e sem rastreamento.</p>
+        </div>
+        <p class="footer-aviso" id="aviso-rodape">
+          Simulação educativa. Não movimenta dinheiro nem representa uma oferta de investimento.
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      if (window.location && window.location.protocol === "file:") {
+        var box = document.getElementById("aviso-file-protocol");
+        if (box) box.hidden = false;
+      }
+    </script>
+    <script type="module" src="./src/ui/app.js"></script>
+  </body>
+</html>
