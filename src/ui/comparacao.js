@@ -130,7 +130,7 @@ export function renderComparacao(container, aporteEntrada, cenarioAtivoId, param
     comp.diferencaCotas === 0
       ? "a mesma quantidade de cotas"
       : comp.diferencaCotas < 0
-      ? `${Math.abs(comp.diferencaCotas)} cotas a menos no Cenário B`
+      ? `${String(comp.diferencaCotas).slice(1)} cotas a menos no Cenário B`
       : `${comp.diferencaCotas} cotas a mais no Cenário B`;
 
   const resumoDiff = el(

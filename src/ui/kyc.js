@@ -27,6 +27,16 @@ const ESTILOS_STATUS = {
  * @param {object} estadoUI
  */
 export function renderKyc(container, kycData, simulacao, estadoUI) {
+  const focoAnterior = container.contains(document.activeElement)
+    ? document.activeElement.dataset.casoId : null;
+  const anuncio = container.querySelector('[role="status"]') || el("p", {
+    role: "status", "aria-live": "polite", "aria-atomic": "true",
+  });
+  // A região viva permanece conectada enquanto somente o conteúdo é atualizado.
+  const conteudo = container.querySelector('[data-kyc-conteudo]') || el("div", {
+    dataset: { kycConteudo: "" },
+  });
+  if (!anuncio.isConnected) container.replaceChildren(anuncio, conteudo);
   const casos = kycData.casosTesteKyc || [];
   if (!casos.some((c) => c.id === estadoUI.casoKycId)) {
     estadoUI.casoKycId = casos[0]?.id || "todos_presentes";
@@ -47,6 +57,7 @@ export function renderKyc(container, kycData, simulacao, estadoUI) {
         {
           type: "button",
           className: "btn btn-secondary",
+          dataset: { casoId: caso.id },
           "aria-pressed": caso.id === casoAtivo.id ? "true" : "false",
           onClick: () => {
             estadoUI.casoKycId = caso.id;
@@ -128,7 +139,7 @@ export function renderKyc(container, kycData, simulacao, estadoUI) {
   );
 
   clearAndAppend(
-    container,
+    conteudo,
     el(
       "div",
       { className: "callout callout-warn" },
@@ -139,4 +150,9 @@ export function renderKyc(container, kycData, simulacao, estadoUI) {
     cardsDocumentos,
     provaIsolamento
   );
+  anuncio.textContent = `${casoAtivo.nome}. ` + kycData.documentos.map((doc) =>
+    `${doc.nome}: ${casoAtivo.estados[doc.id]?.status || doc.status}`
+  ).join(". ");
+  if (focoAnterior) [...botoesCasos.querySelectorAll('button')]
+    .find((botao) => botao.dataset.casoId === focoAnterior)?.focus();
 }

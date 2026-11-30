@@ -32,6 +32,12 @@ export function renderAbas(container, simulacao, parametros, estadoUI) {
       btn.setAttribute("tabindex", ativo ? "0" : "-1");
     });
 
+    panelWrap.querySelectorAll('[role="tabpanel"]').forEach((painel) => {
+      painel.hidden = painel.id !== `painel-${aba.id}`;
+    });
+  }
+
+  abas.forEach((aba) => {
     const listaPerguntas = el(
       "ol",
       { className: "perguntas-lista" },
@@ -58,8 +64,8 @@ export function renderAbas(container, simulacao, parametros, estadoUI) {
       listaPerguntas
     );
 
-    clearAndAppend(panelWrap, painel);
-  }
+    panelWrap.appendChild(painel);
+  });
 
   abas.forEach((aba, idx) => {
     const ativo = aba.id === estadoUI.abaAtivaId;

@@ -1,4 +1,4 @@
-import { formatarMoeda, parseValorMonetario } from "../calculo/dinheiro.js";
+import { formatarMoeda, parseValorMonetario, toCents, formatarPercentual } from "../calculo/dinheiro.js";
 import { simularAporte } from "../calculo/simulador.js";
 import {
   CATEGORIAS_MOVIMENTO,
@@ -34,7 +34,7 @@ function renderOndeMudou(simulacao, parametros, estadoUI) {
       el(
         "p",
         {},
-        "Para praticar esta atividade, simule um aporte em reais acima que conclua a compra (ex.: R$ 1.020,00 ou R$ 10.200,00)."
+        `Para praticar, use um aporte que conclua a compra, como ${formatarMoeda(parametros.exemplosDidaticos.exemploMenorAporteBrl)} no Cenário A.`
       )
     );
   }
@@ -153,9 +153,10 @@ function renderOndeMudou(simulacao, parametros, estadoUI) {
       {
         type: "button",
         className: "btn btn-secondary",
-        onClick: () => {
+        onClick: (e) => {
           estadoUI.nivelPistaOnde = Math.min(3, estadoUI.nivelPistaOnde + 1);
           atualizarPistasOnde();
+          e.currentTarget.textContent = rotuloPista(estadoUI.nivelPistaOnde);
         },
       },
       estadoUI.nivelPistaOnde === 0
@@ -196,7 +197,10 @@ function renderOndeMudou(simulacao, parametros, estadoUI) {
 }
 
 function renderSituacaoNova(simulacao, parametros, estadoUI) {
-  const desafios = parametros.situacoesNovas;
+  const catalogo = parametros.situacoesNovas || [];
+  const alternativas = catalogo.filter((d) => !simulacao?.valido ||
+    d.cenarioId !== simulacao.cenario.id || toCents(d.aporteBrl) !== simulacao.cents.aporteCents);
+  const desafios = alternativas.length ? alternativas : catalogo;
   if (!desafios || !desafios.length) {
     return null;
   }
@@ -204,6 +208,13 @@ function renderSituacaoNova(simulacao, parametros, estadoUI) {
   // Garante desafio diferente da simulação atual quando possível
   const idx = estadoUI.indiceSituacaoNova % desafios.length;
   const desafio = desafios[idx];
+  if (estadoUI.desafioAtualId !== desafio.id) {
+    estadoUI.desafioAtualId = desafio.id;
+    estadoUI.tentativaNovaCotas = "";
+    estadoUI.tentativaNovaSobra = "";
+    estadoUI.nivelPistaNova = 0;
+    estadoUI.resultadoSituacaoNova = null;
+  }
   const gabarito = simularAporte(desafio.aporteBrl, desafio.cenarioId, parametros);
 
   const inputCotas = el("input", {
@@ -219,7 +230,8 @@ function renderSituacaoNova(simulacao, parametros, estadoUI) {
     id: "nova-sobra-input",
     type: "text",
     inputmode: "decimal",
-    placeholder: "Ex.: 0,00 ou 8,00",
+    placeholder: "Informe a sobra em USD",
+    required: true,
     value: estadoUI.tentativaNovaSobra,
   });
 
@@ -274,13 +286,12 @@ function renderSituacaoNova(simulacao, parametros, estadoUI) {
         estadoUI.tentativaNovaCotas = inputCotas.value.trim();
         estadoUI.tentativaNovaSobra = inputSobra.value.trim();
 
-        const cotasDigitadas = Number(estadoUI.tentativaNovaCotas);
-        const sobraParsed = parseValorMonetario(estadoUI.tentativaNovaSobra || "0");
+        const cotasValidas = /^\d+$/.test(estadoUI.tentativaNovaCotas);
+        const sobraParsed = parseValorMonetario(estadoUI.tentativaNovaSobra);
 
         if (
           !estadoUI.tentativaNovaCotas ||
-          !Number.isInteger(cotasDigitadas) ||
-          cotasDigitadas < 0 ||
+          !cotasValidas ||
           !sobraParsed.ok ||
           sobraParsed.cents < 0n
         ) {
@@ -288,19 +299,21 @@ function renderSituacaoNova(simulacao, parametros, estadoUI) {
             acertou: false,
             titulo: "⚠️ Preencha números válidos",
             texto:
-              "Informe a quantidade inteira de cotas (ex.: 35) e o valor da sobra em dólares (ex.: 0,00).",
+              "Informe a quantidade inteira de cotas e a sobra em dólares, inclusive quando for zero.",
           };
           atualizarFeedbackNova();
           return;
         }
 
-        const acertouCotas = BigInt(cotasDigitadas) === gabarito.cents.cotasBig;
+        const acertouCotas = BigInt(estadoUI.tentativaNovaCotas) === gabarito.cents.cotasBig;
         const acertouSobra = sobraParsed.cents === gabarito.cents.saldoRestanteUsdCents;
 
         if (acertouCotas && acertouSobra) {
           estadoUI.resultadoSituacaoNova = {
             acertou: true,
-            titulo: "🎉 Excelente! Você resolveu a situação nova sem ajuda!",
+            titulo: estadoUI.nivelPistaNova > 0
+              ? `✅ Você acertou após consultar pistas (nível ${estadoUI.nivelPistaNova}).`
+              : "🎉 Você acertou sem consultar pistas nesta tentativa!",
             texto: `Você acertou: ${gabarito.cotas} cotas inteiras e ${formatarMoeda(
               gabarito.saldoRestanteUsd,
               "USD"
@@ -347,9 +360,10 @@ function renderSituacaoNova(simulacao, parametros, estadoUI) {
         {
           type: "button",
           className: "btn btn-secondary",
-          onClick: () => {
+          onClick: (e) => {
             estadoUI.nivelPistaNova = Math.min(3, estadoUI.nivelPistaNova + 1);
             atualizarPistasNova();
+            e.currentTarget.textContent = rotuloPista(estadoUI.nivelPistaNova);
           },
         },
         estadoUI.nivelPistaNova === 0
@@ -387,9 +401,7 @@ function renderSituacaoNova(simulacao, parametros, estadoUI) {
       "p",
       {},
       el("strong", {}, `${desafio.titulo}: `),
-      `Calcule usando as mesmas regras da tabela v${parametros.versaoTabela} (IOF de ${(
-        parametros.regras.iofSimuladoPercentual * 100
-      ).toFixed(0)}%, câmbio efetivo de ${formatarMoeda(
+      `Calcule usando as mesmas regras da tabela v${parametros.versaoTabela} (IOF de ${formatarPercentual(parametros.regras.iofSimuladoPercentual)}, câmbio efetivo de ${formatarMoeda(
         gabarito.cotacaoEfetivaBrl,
         "BRL"
       )}, taxa fixa de ${formatarMoeda(
@@ -401,4 +413,9 @@ function renderSituacaoNova(simulacao, parametros, estadoUI) {
     feedbackNova,
     pistasBox
   );
+}
+
+function rotuloPista(nivel) {
+  return nivel >= 3 ? "💡 Todas as 3 pistas exibidas"
+    : `💡 Próxima pista (Nível ${nivel + 1} de 3)`;
 }

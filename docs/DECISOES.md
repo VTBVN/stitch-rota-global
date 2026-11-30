@@ -8,7 +8,7 @@ Este documento registra as decisões autônomas de arquitetura, matemática, int
 
 ## 1. Stack e Funcionamento Offline
 
-- **Decisão:** Utilizar **HTML5 semântico + CSS3 + JavaScript ES Modules puro**, sem bundler, sem framework externo e sem chamadas de rede/CDNs em tempo de execução.
+- **Decisão:** Utilizar **HTML5 semântico + CSS3 + JavaScript ES Modules puro**, sem bundler, sem framework externo e sem CDNs ou serviços externos em tempo de execução (os JSONs são obtidos do próprio servidor).
 - **Justificativa:**
   - Elimina qualquer dependência externa de runtime (funciona 100% offline e sem etapa obrigatória de compilação).
   - Roda diretamente no **GitHub Pages** e localmente via `npm start` (`node scripts/serve.mjs`) ou `python3 -m http.server`.
@@ -29,7 +29,7 @@ Este documento registra as decisões autônomas de arquitetura, matemática, int
 
 ## 3. Entrada Flexível em Reais (`parseValorMonetario`)
 
-- **Decisão:** Aceitar entradas com vírgula decimal (`"10.200,00"`, `"10200,50"`), ponto decimal (`"10200.50"`, `"103.01"`), espaços e prefixo `"R$"` opcional, rejeitando texto inválido (`"abc"`, `"R$ dez"`), valores `<= 0` e formatos ambíguos com múltiplos separadores inválidos.
+- **Decisão:** Aceitar entradas com vírgula decimal (`"10.200,00"`, `"10200,50"`), ponto decimal (`"10200.50"`, `"103.01"`), espaços e prefixo `"R$"` opcional. O simulador rejeita valores menores ou iguais a zero; o parser rejeita texto inválido (`"abc"`, `"R$ dez"`) e formatos com múltiplos separadores inválidos.
 - **Justificativa:** Quem usa teclado brasileiro alterna naturalmente entre ponto e vírgula. Suportar os dois padrões reduz atrito sem comprometer a validação rigorosa.
 
 ---
@@ -47,7 +47,7 @@ Este documento registra as decisões autônomas de arquitetura, matemática, int
 
 ## 5. Situações Novas para Validação de Aprendizagem
 
-- **Decisão:** Armazenar um catálogo `situacoesNovas` dentro de `data/parametros.json` (zero números fixos na UI), alternando cenários (ex.: `R$ 2.040,00` no Cenário B, `R$ 1.020,00` no Cenário A, `R$ 1.400,00` no Cenário B) para que a pessoa resolva um caso novo sozinha após praticar.
+- **Decisão:** Armazenar um catálogo `situacoesNovas` dentro de `data/parametros.json` (exemplos e parâmetros financeiros centralizados no JSON), alternando cenários (ex.: `R$ 2.040,00` no Cenário B, `R$ 1.020,00` no Cenário A, `R$ 1.400,00` no Cenário B) para que a pessoa resolva um caso novo sozinha após praticar.
 - **Justificativa:** Atende ao critério eliminatório do edital (*"consegue resolver uma situação nova sem ajuda"*), sem repetir apenas os números do exemplo principal.
 
 ---
@@ -62,7 +62,7 @@ Este documento registra as decisões autônomas de arquitetura, matemática, int
 ## 7. Acessibilidade e Interação Sem Fricção
 
 - **Decisão:** Substituir qualquer mecânica de arrastar (*drag-and-drop*) ou temporizador na atividade *"Onde você acha que seu dinheiro mudou?"* por botões/seletores acessíveis por toque e teclado, acompanhados de ícone + rótulo textual (nunca cor isolada) e pistas progressivas em 3 níveis.
-- **Justificativa:** Cumpre integralmente os requisitos de acessibilidade (WCAG AA, alvos ≥ 44px, `prefers-reduced-motion`, zoom 200%) e garante que a pessoa aprenda no próprio ritmo.
+- **Justificativa:** Busca atender aos requisitos de acessibilidade, com alvos ≥ 44px, foco visível e movimento reduzido. As verificações realizadas e pendências estão em [ACESSIBILIDADE.md](ACESSIBILIDADE.md); não equivalem a certificação WCAG.
 
 ---
 
@@ -70,3 +70,14 @@ Este documento registra as decisões autônomas de arquitetura, matemática, int
 
 - **Decisão:** Adotar **Licença MIT** para o código-fonte do Grupo STITCH, registrando nota informativa sobre as regras de propriedade intelectual previstas no edital do **Hacklab Glina 2026** (cessão para os três primeiros colocados e licença de uso à organizadora para demais participantes).
 - **Justificativa:** A licença MIT é amplamente aceita em hackathons de código aberto e mantém clareza jurídica durante a avaliação, enquanto preserva a transparência sobre o regulamento do evento.
+
+
+## 9. Correções decorrentes da auditoria técnica
+
+- Valores em centavos e contagens preservam exatidão até a apresentação. `fromCents` retorna número somente se a conversão de volta conserva os centavos e eles estão na faixa inteira segura; caso contrário retorna texto decimal. `fromInteger` usa texto fora da faixa inteira segura. Comparações de quantidades são calculadas em `BigInt`.
+- O parser de números expande sua representação decimal, inclusive expoentes, sem `toFixed(6)`. Texto com ponto agrupado em milhares mantém a interpretação histórica (`1.020` = 1020); com vírgula decimal, `1,020` = 1,02. Para valores além da precisão numérica de JavaScript, a entrada deve ser textual.
+- Os cartões de grid têm `min-width: 0`; tabelas mantêm rolagem interna e textos extensos podem quebrar linha.
+- As seis abas mantêm painéis associados no DOM, com apenas o ativo visível. Trocar o caso KYC restaura o foco no botão correspondente e atualiza uma região de status.
+- Pistas atualizam seus controles. O acerto distingue consulta de pistas nesta tentativa; isso não comprova, por si só, aprendizagem independente. A validação com participantes continua necessária.
+- A escolha sequencial de desafios filtra a combinação atual de aporte/cenário quando existe alternativa. Ao mudar o desafio, respostas e pistas são reiniciadas.
+- A explicação de variações da carteira deriva os percentuais dos resultados; os parâmetros financeiros da versão 1.0.0 foram preservados.

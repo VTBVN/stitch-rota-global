@@ -36,7 +36,7 @@ export function toCents(valor) {
     if (!Number.isFinite(valor)) {
       throw new Error("Valor numérico inválido para conversão em centavos.");
     }
-    const parsed = parseValorMonetario(valor.toFixed(6));
+    const parsed = parseValorMonetario(valor);
     if (!parsed.ok) {
       throw new Error("Falha ao converter número em centavos.");
     }
@@ -62,19 +62,26 @@ export function fatorParaBps(fator) {
 }
 
 /**
- * Converte centavos inteiros BigInt para número JS de 2 casas decimais.
+ * Converte centavos em número exato na escala de centavos, ou texto decimal sem perda.
  * @param {bigint} cents
- * @returns {number}
+ * @returns {number|string}
  */
 export function fromCents(cents) {
-  return Number(cents) / 100;
+  const negativo = cents < 0n;
+  const abs = negativo ? -cents : cents;
+  const decimal = `${negativo ? "-" : ""}${abs / 100n}.${(abs % 100n).toString().padStart(2, "0")}`;
+  // Os campos públicos continuam numéricos somente quando preservam os centavos.
+  const numero = Number(decimal);
+  if (abs <= BigInt(Number.MAX_SAFE_INTEGER) && Number.isFinite(numero) &&
+      parseValorMonetario(numero).cents === cents) return numero;
+  return decimal;
 }
 
 /**
  * Analisa entradas monetárias em formato brasileiro (vírgula) ou ponto decimal.
  * Aceita prefixo "R$"/"US$", espaços ao redor, números grandes e rejeita textos inválidos.
  * @param {number|string|null|undefined} entrada
- * @returns {{ ok: boolean, cents?: bigint, numero?: number, motivo?: string }}
+ * @returns {{ ok: boolean, cents?: bigint, numero?: number|string, motivo?: string }}
  */
 export function parseValorMonetario(entrada) {
   if (
@@ -92,7 +99,15 @@ export function parseValorMonetario(entrada) {
       return { ok: false, motivo: "Informe um número válido em reais." };
     }
     const negativo = entrada < 0;
-    const absStr = Math.abs(entrada).toFixed(6);
+    // Expande notação científica sem arredondamento intermediário.
+    const [mantissa, expoente = "0"] = Math.abs(entrada).toString().split("e");
+    const [inteira, decimal = ""] = mantissa.split(".");
+    const digitos = inteira + decimal;
+    const posicao = inteira.length + Number(expoente);
+    const expandido = posicao <= 0 ? "0," + "0".repeat(-posicao) + digitos
+      : posicao >= digitos.length ? digitos + "0".repeat(posicao - digitos.length)
+      : digitos.slice(0, posicao) + "," + digitos.slice(posicao);
+    const absStr = expandido;
     const parsed = parseStringNumerica(absStr, negativo);
     return parsed;
   }
@@ -180,7 +195,8 @@ function parseStringNumerica(texto, negativo) {
   return {
     ok: true,
     cents: finalCents,
-    numero: fromCents(finalCents),
+    // Avaliação sob demanda evita converter para Number durante o cálculo.
+    get numero() { return fromCents(finalCents); },
   };
 }
 
@@ -212,4 +228,10 @@ export function formatarMoeda(valorOuCents, moeda = "BRL") {
 export function formatarPercentual(fator) {
   const pct = fator * 100;
   return `${Number.isInteger(pct) ? String(pct) : pct.toFixed(2).replace(".", ",")}%`;
+}
+
+/** Contagem exata: número seguro ou texto inteiro para apresentação. */
+export function fromInteger(valor) {
+  return valor <= BigInt(Number.MAX_SAFE_INTEGER) && valor >= BigInt(Number.MIN_SAFE_INTEGER)
+    ? Number(valor) : valor.toString();
 }

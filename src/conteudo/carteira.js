@@ -2,7 +2,7 @@
  * Conteúdo educativo da carteira simulada de 197 cotas e dos 4 acontecimentos.
  */
 
-import { formatarMoeda } from "../calculo/dinheiro.js";
+import { formatarMoeda, toCents, divRoundHalfUp, fromCents } from "../calculo/dinheiro.js";
 import { simularAporte, simularEventosCarteira } from "../calculo/simulador.js";
 
 /**
@@ -27,6 +27,11 @@ export function explicarDolarVsReais(eventos) {
   const inicial = eventos[0];
   const combinado = eventos[3];
 
+  const variacao = (atual, base) => {
+    const b = toCents(base);
+    const pct = divRoundHalfUp((toCents(atual) - b) * 10000n, b);
+    return `${pct > 0n ? "+" : ""}${fromCents(pct).toString().replace(".", ",")}%`;
+  };
   return {
     titulo: "Por que posso ganhar em dólar e ver uma queda em reais?",
     resumo:
@@ -41,7 +46,7 @@ export function explicarDolarVsReais(eventos) {
           )} para ${formatarMoeda(
             combinado.precoCotaUsd,
             "USD"
-          )} (+10% em dólar, total ${formatarMoeda(
+          )} (${variacao(combinado.precoCotaUsd, inicial.precoCotaUsd)} em dólar, total ${formatarMoeda(
             combinado.valorCotasUsd,
             "USD"
           )}), mas o dólar de referência caiu de ${formatarMoeda(
@@ -50,12 +55,10 @@ export function explicarDolarVsReais(eventos) {
           )} para ${formatarMoeda(
             combinado.cambioReferenciaBrl,
             "BRL"
-          )} (−10%). Multiplicando os dois efeitos (1,10 × 0,90 = 0,99), o equivalente em reais ficou em ${formatarMoeda(
+          )} (${variacao(combinado.cambioReferenciaBrl, inicial.cambioReferenciaBrl)}). Multiplicando o valor em dólar pelo câmbio de referência, o equivalente em reais ficou em ${formatarMoeda(
             combinado.valorCotasBrl,
             "BRL"
-          )} — ${Math.abs(combinado.variacaoDesdeCompraPercentual)
-            .toString()
-            .replace(".", ",")}% abaixo dos ${formatarMoeda(
+          )} — variação de ${variacao(combinado.valorCotasBrl, inicial.valorCotasBrl)} em relação aos ${formatarMoeda(
             inicial.valorCotasBrl,
             "BRL"
           )} iniciais.`

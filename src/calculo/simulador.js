@@ -9,6 +9,7 @@ import {
   formatarMoeda,
   formatarPercentual,
   fromCents,
+  fromInteger,
   parseValorMonetario,
   toCents,
 } from "./dinheiro.js";
@@ -390,7 +391,7 @@ export function simularAporte(entradaAporte, cenarioId = "A", parametros) {
     efeitoSpreadUsd: fromCents(efeitoSpreadUsdCents),
     taxaEstruturaUsd: fromCents(taxaEstruturaUsdCents),
     disponivelCotasUsd: fromCents(disponivelCotasUsdCents),
-    cotas: Number(cotasBig),
+    cotas: fromInteger(cotasBig),
     valorInvestidoCotasUsd: fromCents(valorInvestidoCotasUsdCents),
     saldoRestanteUsd: fromCents(saldoRestanteUsdCents),
     cents: {
@@ -453,7 +454,7 @@ export function compararCenarios(
     diferencaCotacaoReferenciaBrl: fromCents(refDiffCents),
     diferencaCotacaoEfetivaBrl: fromCents(efetivaDiffCents),
     diferencaDolares: fromCents(usdDiffCents),
-    diferencaCotas: resultadoB.cotas - resultadoA.cotas,
+    diferencaCotas: fromInteger((resultadoB.cents?.cotasBig ?? 0n) - (resultadoA.cents?.cotasBig ?? 0n)),
     diferencaSaldoRestanteUsd: fromCents(sobraDiffCents),
     oQueMudou: [
       `Cotação de referência mudou de ${formatarMoeda(
@@ -528,7 +529,7 @@ export function simularEventosCarteira(simulacaoInicial, parametros) {
 
     return {
       ...evento,
-      quantidade: Number(quantidadeBig),
+      quantidade: fromInteger(quantidadeBig),
       valorCotasUsd: fromCents(valorCotasUsdCents),
       valorCotasBrl: fromCents(valorCotasBrlCents),
       saldoRestanteUsd: fromCents(saldoRestanteUsdCents),

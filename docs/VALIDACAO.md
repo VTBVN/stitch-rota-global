@@ -28,9 +28,11 @@
    - Pergunta: *"Sem ler o texto palavra por palavra, me explique por que R$ 10.200,00 viraram 197 cotas de US$ 10,00 e não 204 cotas."*
    - Pergunta complementar: *"Quanto você pagou de custo e o que aconteceu quando o cenário mudou de R$ 5,00 para R$ 5,50?"*
 6. **Resolver uma situação nova sem ajuda:**
-   - Na seção **4. Praticar → Atividade 2 (Situação Nova)**, peça que a pessoa calcule sozinha quantas cotas inteiras e quanta sobra em dólar resultam de **`R$ 2.040,00` no Cenário B** (ou outro desafio novo sorteado na interface), usando apenas a tabela pública de parâmetros e papel/calculadora, **sem receber ajuda do facilitador**.
+   - Na seção **4. Praticar → Atividade 2 (Situação Nova)**, peça que a pessoa calcule sozinha quantas cotas inteiras e quanta sobra em dólar resultam de **`R$ 2.040,00` no Cenário B** (ou outro desafio novo selecionado sequencialmente na interface), usando apenas a tabela pública de parâmetros e papel/calculadora, **sem receber ajuda do facilitador nem consultar pistas da atividade 2**. Registre separadamente acertos após pistas; a mensagem do aplicativo descreve apenas o uso de pistas nesta tentativa. Confirme que o desafio não foi resolvido anteriormente pelo participante.
 
 ---
+
+A interface evita repetir o aporte/cenário atual quando há alternativa, mas não acompanha todo o histórico de exposição da pessoa. O observador deve controlar essa condição. Não deduza autonomia somente pela mensagem de acerto.
 
 ## 3. Ficha de Registro de Resultados (Preencher após os testes reais)
 
