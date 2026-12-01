@@ -70,11 +70,13 @@ No **Cenário B** (`R$ 5,50` → `R$ 5,61`), `R$ 10.200,00` resultam em `US$ 1.8
 
 ## Principais Funcionalidades e Decisões
 
+- **Jornada guiada em 4 etapas + KYC secundário ([index.html](index.html), [app.js](src/ui/app.js)):** Fluxo com roteamento por hash (`#simular` → `#entender` → `#praticar` → `#depois`) e seção independente `#documentos` para KYC fictício, mantendo o valor simulado e cenário entre etapas.
+- **Sistema de design próprio sem CDNs ([tokens.css](src/ui/tokens.css), [icones.js](src/ui/icones.js), [tooltip.js](src/ui/tooltip.js), [fluxo.js](src/ui/fluxo.js)):** 5 identidades semânticas combinando cor + ícone SVG inline + padrão de borda, modo escuro automático (`prefers-color-scheme`), tooltips tocáveis na primeira aparição de termos técnicos, diagrama visual *"O caminho do seu dinheiro"* e comprovante em tabela (desktop) ou cartões (mobile).
 - **Motor puro isolado ([dinheiro.js](src/calculo/dinheiro.js), [simulador.js](src/calculo/simulador.js)):** Aritmética exata em centavos `BigInt`, sem dependências de Node.js e sem leitura de arquivos KYC.
-- **Abas em 5 perguntas ([abas.js](src/conteudo/abas.js)):** *O que é?*, *Por que existe?*, *Como afeta meu dinheiro?*, *Por que esse valor pode mudar?* e *Como foi calculado nesta simulação?* usando os números do aporte atual.
-- **Prática ativa sem fricção ([atividades.js](src/conteudo/atividades.js)):** Atividades *"Onde você acha que seu dinheiro mudou?"* e *"Resolva uma situação nova sozinho"* com pistas progressivas em 3 níveis, sem *drag-and-drop* e sem limite de tempo.
-- **Carteira simulada ([carteira.js](src/conteudo/carteira.js)):** Simula os 4 acontecimentos sobre `197` cotas (`R$ 9.850,00`, `R$ 10.835,00`, `R$ 8.865,00`, `R$ 9.751,50`) explicando *"Por que posso ganhar em dólar e ver uma queda em reais?"*.
-- **KYC fictício separado ([kyc-documentos.json](data/kyc-documentos.json)):** Identificador sintético `TESTE-001`, sem CPF real e com os 3 casos (`todos_presentes`, `comprovante_ausente`, `dados_inconsistentes`) sem qualquer impacto financeiro.
+- **Comparação A × B e Abas em 5 perguntas ([comparacao.js](src/ui/comparacao.js), [abas.js](src/ui/abas.js), [src/conteudo/abas.js](src/conteudo/abas.js)):** Comparação lado a lado com barra visual e blocos *o que mudou / o que ficou igual*; acordeões respondendo às 5 perguntas com destaque ao cálculo real do aporte atual.
+- **Prática ativa sem fricção ([atividades.js](src/ui/atividades.js), [src/conteudo/atividades.js](src/conteudo/atividades.js)):** Atividade *"Onde você acha que seu dinheiro mudou?"* (1 movimento por vez com progresso e resumo final) + *"Resolva uma situação nova sozinho"* com pistas progressivas em 3 níveis, sem *drag-and-drop* e sem limite de tempo.
+- **Carteira simulada ([carteira.js](src/ui/carteira.js), [src/conteudo/carteira.js](src/conteudo/carteira.js)):** Gráfico comparativo em SVG puro dos 4 acontecimentos sobre `197` cotas (`R$ 9.850,00`, `R$ 10.835,00`, `R$ 8.865,00`, `R$ 9.751,50`) explicando *"Por que posso ganhar em dólar e ver uma queda em reais?"*.
+- **KYC fictício separado ([kyc-documentos.json](data/kyc-documentos.json), [kyc.js](src/ui/kyc.js)):** Identificador sintético `TESTE-001`, sem CPF real e com os 3 casos (`todos_presentes`, `comprovante_ausente`, `dados_inconsistentes`) sem qualquer impacto financeiro.
 - **Limitações declaradas:** Simulação educativa com parâmetros e documentos 100% fictícios; não realiza remessas reais, não consulta cotações de mercado em tempo real e não substitui orientação financeira oficial.
 
 ---
@@ -83,10 +85,13 @@ No **Cenário B** (`R$ 5,50` → `R$ 5,61`), `R$ 10.200,00` resultam em `US$ 1.8
 
 - [PLANO.md](docs/PLANO.md) — Arquitetura e plano em 11 marcos
 - [DECISOES.md](docs/DECISOES.md) — Decisões de matemática, stack e acessibilidade
-- [ACESSIBILIDADE.md](docs/ACESSIBILIDADE.md) — Resultados observados, testes de interação e limitações da verificação de acessibilidade
+- [PESQUISA-DESIGN.md](docs/PESQUISA-DESIGN.md) — Pesquisa de referências UX, design systems e licenças
+- [DECISOES-DESIGN.md](docs/DECISOES-DESIGN.md) — Decisões do redesign, tokens, 5 identidades e modo escuro
+- [ACESSIBILIDADE.md](docs/ACESSIBILIDADE.md) — Resultados observados (`axe-core` 0 violações nas 5 rotas, Lighthouse 100/100) e limitações
 - [VALIDACAO.md](docs/VALIDACAO.md) — Protocolo de teste e tabela em branco para validação com usuários
 - [ROTEIRO-DEMO.md](docs/ROTEIRO-DEMO.md) — Roteiro de demonstração de até 3 minutos
 - [CHECKLIST-ENTREGA.md](docs/CHECKLIST-ENTREGA.md) — Passo a passo final para publicação, troca de visibilidade para público e envio
+- [docs/screenshots/](docs/screenshots/) — Comparativos visuais *antes* e *depois* em desktop e mobile (360px)
 - [declaracao-uso-ia.md](docs/declaracao-uso-ia.md) e [referencias.md](docs/referencias.md)
 
 ---
