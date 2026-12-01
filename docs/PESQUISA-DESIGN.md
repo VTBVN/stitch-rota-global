@@ -65,3 +65,18 @@
 8. **Pistas em degraus e autonomia sem travar:** Feedback imediato não punitivo, pistas em 3 níveis visíveis como degraus, botão de pular para nunca prender a pessoa, e desafio final *Situação nova* resolvido sem ajuda.
 9. **Projeção hipotética por faixas (sem promessas) e carteira SVG:** Encerramento com gráfico de faixas de possibilidades (incluindo queda negativa), alavancas interativas (aporte, câmbio, horizonte) e os 4 acontecimentos da carteira com o duelo de setas (`Cota +10% ↑` vs. `Dólar −10% ↓` = `−1%`).
 10. **Zero dependências externas e acessibilidade AA+:** Ícones SVG inline, tipografia local com fallback seguro, alvos ≥ 44px, contraste WCAG AA em modo claro e escuro (`prefers-color-scheme`), navegação por teclado completa e suporte a `prefers-reduced-motion`.
+
+---
+
+## D. Pesquisa Complementar: Trilha Visual, Personagem-Guia e Gamificação Não Punitiva
+
+**Data:** 30/11/2026  
+**Referências analisadas:**
+1. **Duolingo (Trilha linear, lições curtas e recuperação acolhedora)**
+   - **Padrões observados:** Caminho de nós sequenciais reduzindo indecisão (*Hick's Law*); lições divididas em telas curtas com uma ideia por tela e barra de progresso no topo; ação primária única e destacada na base (`Verificar` → `Continuar`); faixa de feedback imediato combinando ícone + título curto + explicação contextual.
+   - **O que descartamos deliberadamente:** Sistema de vidas/corações, contagem regressiva, perda de sequência punitiva, coruja/sons proprietários e a paleta verde do Duolingo.
+2. **Zogo e Khan Academy (Educação financeira e domínio sem ansiedade)**
+   - **Padrões observados:** Personagem-guia como ponte emocional que traduz vocabulário técnico de finanças para o dia a dia; foco em domínio progressivo sem rebaixar o progresso quando a pessoa erra.
+   - **Aplicação no Rota Global:** Mascote provisória original (**Stitch**, em SVG inline com 5 expressões) + opção *"Ocultar a guia"* para quem preferir tela enxuta; XP por atividade (reduzido apenas se consultar pistas, sem jamais tirar pontos ou travar nós); sequência de acertos que apenas recomeça sem censura ao errar; pistas em 3 degraus e botão `"Pular por enquanto"` em toda atividade.
+3. **Awesome Claude Skills / Frontend Design (`ComposioHQ/awesome-claude-skills`, `anthropics/skills`, `nextlevelbuilder/ui-ux-pro-max-skill`) e Design Systems Acessíveis (GOV.UK MIT, Gov.br SERPRO, USWDS Domínio Público)**
+   - **Princípios aplicados:** Hierarquia visual clara, cartões com bordas/formas distintas além da cor, rodapé de ação compatível com teclado virtual e zoom 200%, alto contraste WCAG AA nos modos claro e escuro manual/automático, e zero dependência externa em runtime.

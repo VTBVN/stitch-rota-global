@@ -81,3 +81,13 @@ Este documento registra as decisões autônomas de arquitetura, matemática, int
 - Pistas atualizam seus controles. O acerto distingue consulta de pistas nesta tentativa; isso não comprova, por si só, aprendizagem independente. A validação com participantes continua necessária.
 - A escolha sequencial de desafios filtra a combinação atual de aporte/cenário quando existe alternativa. Ao mudar o desafio, respostas e pistas são reiniciadas.
 - A explicação de variações da carteira deriva os percentuais dos resultados; os parâmetros financeiros da versão 1.0.0 foram preservados.
+
+---
+
+## 10. Nome da Organizadora, Marca e Personagem-Guia (`src/conteudo/marca.js`)
+
+- **Grafia oficial da organizadora:** **`Glina`** (confirmada no edital oficial do *Hacklab Glina 2026*; a grafia incorreta `"Gina"` não deve ser usada em nenhum arquivo e é bloqueada por teste automatizado em `tests/integridade.test.mjs`).
+- **Contexto de marca:** A **Glina** atua como empresa de plataforma e infraestrutura tecnológica para estruturação patrimonial cross-border e acesso a produtos financeiros internacionais. O projeto utiliza identidade visual própria do **Grupo STITCH** e cita a Glina apenas para situar o desafio (*"Hacklab Glina 2026 · Desafio D-2"*), sem sugerir parceria oficial, patrocínio ou endosso e sem reutilizar logos ou cores da organizadora.
+- **Personagem-guia centralizada em `src/conteudo/marca.js`:**
+  - Nome padrão adotado pelo projeto: **`"Stitch"`**, acompanhado por mascote original em **SVG inline** (bússola-globo na paleta própria do Grupo STITCH, sem referência visual ao Duolingo) com 5 expressões (`neutra`, `feliz`, `comemorando`, `pensativa`, `incentivando`).
+  - **Como substituir por nome/ativos oficiais no futuro:** caso a equipe receba autorização e arquivos oficiais, coloque as 5 imagens em `/assets/marca/` (`neutra.svg`, `feliz.svg`, `comemorando.svg`, `pensativa.svg`, `incentivando.svg` ou extensões ajustadas em `arquivosMascote`) e atualize apenas `MARCA_CONFIG` (`nomeGuia` e `modoMascote: "arquivo_local"`) dentro de `src/conteudo/marca.js`.

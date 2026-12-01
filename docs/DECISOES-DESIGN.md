@@ -68,3 +68,23 @@ Ao inspecionar `docs/screenshots/antes-desktop.png` e `docs/screenshots/antes-mo
 - **Formatos acessíveis de atividade (sem *drag-and-drop* e sem caça-palavras):**
   - Para garantir operação 100% por teclado, toque e leitor de tela, cada módulo alterna formatos: banco de palavras por toque (`Módulo 1`), verdadeiro ou falso (`Módulo 2`), escolha da conta certa (`Módulo 3`), ordenação com botões **Subir / Descer** (`Módulo 4`) e classificação de movimento *"Onde seu dinheiro mudou?"* (`Módulo 5`). Caça-palavras foi descartado por não oferecer ergonomia equivalente para leitores de tela e teclado.
 - **Isolamento da projeção hipotética:** `data/projecao.json` e `src/calculo/projecao.js` nunca alteram `data/parametros.json`, `src/calculo/simulador.js` nem o recibo.
+
+---
+
+## 7. Experiência Interativa Estilo Duolingo Guiada pela Stitch
+
+- **Presença contextual da guia (`src/ui/guia.js`, `src/conteudo/marca.js`):**
+  - Balões curtos (máximo 2 frases com texto real no HTML) em todas as partes (`#comecar`, `#aprender`, `#recibo`, `#projecao`, `#documentos`) traduzindo termos cross-border (*remessa*, *câmbio*, *conta em dólar*) na primeira aparição.
+  - Alternância automática entre 5 expressões conforme o momento: boas-vindas (`neutra`/`feliz`), acerto (`feliz`), erro acolhedor sem punição (`incentivando`), pista (`pensativa`) e conclusão (`comemorando`).
+  - Botão acessível **"Ocultar a guia"** no topo, lembrado em `localStorage`, ocultando apenas a mascote/balões sem perder o conteúdo financeiro.
+- **Mapa visual da Parte 2 (`ol.mapa-trilha`):**
+  - Exibe os **8 nós** na ordem real do caminho (`1. IOF simulado` → `2. Cotação e spread` → `3. Conversão para dólar` → `4. Taxa da estrutura` → `5. Cotas e sobra` → `6. Situação nova` → `7. Recibo` → `8. E se mudar?`).
+  - Cada nó combina **ícone + rótulo de estado + estilo de borda/forma** (`bloqueado`, `disponivel`, `em_andamento`, `concluido`, `pulado`), `aria-current="step"` no nó atual e rótulos semânticos para leitores de tela. Navegação livre permite voltar ou desbloquear sem travar o aprendizado.
+- **Lição em telas curtas dentro de cada módulo:**
+  - Estrutura em telas únicas com barra de progresso no topo (`role="progressbar"`): Tela de explicação simples → Tela *"Quero entender melhor"* (5 perguntas em acordeão fechado por padrão) → 2 a 3 telas individuais de mini-atividades (cobrindo os 6 formatos acessíveis, incluindo *digitar resultado* com conta guiada) → Tela de conclusão comemorativa.
+  - Fluxo **`Verificar` → faixa de feedback inferior (ícone + motivo) → `Continuar`** em barra de ação ancorada na base da lição (`position: static`), evitando qualquer sobreposição sobre enunciados, pistas, memória de cálculo, zoom 200% ou teclado virtual no celular.
+- **Gamificação não punitiva (`src/progresso/progresso.js`):**
+  - XP por atividade concluída (`20` sem pistas, `15` com 1 pista, `10` com 2 pistas, `5` com 3+ pistas) + bônus de conclusão de nó (`10 XP`).
+  - 6 conquistas (*Entendi o IOF*, *Achei o spread*, *Resolvi sozinho*, *Ritmo firme*, *Teste superado*, *Recibo desvendado*) e contador de sequência de acertos que apenas recomeça ao errar — sem vidas, sem timers, sem bloquear avanço e sem retirar XP.
+  - Persistência estritamente local em `localStorage` com tratamento seguro de falha e botão acessível **"Apagar meu progresso"** com confirmação inline.
+  - Áudio opcional gerado localmente via Web Audio API (`src/ui/som.js`), **desligado por padrão** e dispensável; animações respeitam `prefers-reduced-motion`; tema claro/escuro segue o sistema e aceita alternância manual com contraste WCAG AA.
