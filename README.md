@@ -4,16 +4,18 @@
 
 Projeto desenvolvido pelo **Grupo STITCH** para o **Hacklab Glina 2026 — Desafio D-2: "Quanto vira em dólar?"** (prazo de entrega: `04/12/2026 às 23h59`, horário de Brasília).
 
+> **Contexto do desafio:** A **Glina** é uma empresa de plataforma e infraestrutura tecnológica para estruturação patrimonial cross-border e acesso a produtos financeiros internacionais. O Rota Global adota identidade visual e personagem próprias do **Grupo STITCH**, citando a Glina apenas como contexto do evento, sem sugerir parceria oficial nem endosso.
+
 ---
 
 ## O Problema
 
-Quem investe no exterior pela primeira vez informa um valor em reais (`BRL`), recebe uma quantidade de cotas em dólar (`USD`) e frequentemente se pergunta: ***"para onde foi o meu dinheiro?"***
+Quem investe fora do país pela primeira vez envia reais (`BRL`), recebe cotas em dólar (`USD`) e frequentemente se pergunta: ***"para onde foi o meu dinheiro?"***
 
 O projeto resolve cinco dores práticas:
 1. **Custos pouco visíveis:** IOF simulado, spread cambial e taxa da estrutura atuam em etapas e moedas diferentes e precisam aparecer separados.
-2. **Jargão difícil:** Termos como *spread*, *cotação efetiva* e *arredondamento* recebem explicações na interface; o checklist KYC usa documentos fictícios. A compreensão da linguagem ainda precisa ser validada com participantes.
-3. **Falta de conferência:** Memória de cálculo linha a linha, na própria moeda e base de cada etapa, com opção de copiar ou imprimir o recibo.
+2. **Jargão difícil:** Termos como *remessa*, *câmbio*, *conta em dólar*, *spread*, *cotação efetiva* e *arredondamento* recebem tradução imediata e glossário tocável ao longo da trilha guiada pela **Stitch**. A compreensão real da linguagem ainda depende de validação com participantes.
+3. **Falta de conferência:** Memória de cálculo linha a linha, na própria moeda e base de cada etapa, com links de volta aos módulos e opção de copiar ou imprimir o recibo.
 4. **Comparação confusa:** Cenários A (`R$ 5,00`) e B (`R$ 5,50`) exibidos lado a lado para mostrar o impacto de alterar apenas a cotação de referência.
 5. **Dependência de terceiros:** Aplicação 100% estática e offline — funciona sem backend, sem APIs externas, sem rastreamento e sem login.
 
@@ -68,30 +70,42 @@ No **Cenário B** (`R$ 5,50` → `R$ 5,61`), `R$ 10.200,00` resultam em `US$ 1.8
 
 ---
 
-## Principais Funcionalidades e Decisões
+## Principais Funcionalidades e Experiência Guiada pela Stitch
 
-- **Trilha guiada de aprendizagem em 3 partes + encerramento ([index.html](index.html), [app.js](src/ui/app.js)):**
-  - **Parte 1 (`#comecar`):** Campo único em reais, destino claro em USD, botões segmentados de cenário, exemplos rápidos e tratamento amigável de aporte insuficiente com valor mínimo sugerido calculado do JSON.
-  - **Parte 2 (`#aprender`, [trilha.js](src/conteudo/trilha.js), [src/ui/trilha.js](src/ui/trilha.js)):** 5 módulos na ordem do dinheiro (IOF simulado, Cotação/spread, Conversão, Taxa da estrutura, Cotas/sobra), cada um com explicação simples (até 4 frases), acordeão opcional em 5 perguntas e atividade acessível em formato alternado (banco de palavras por toque, verdadeiro/falso, escolha da conta, ordenar por *Subir/Descer* e *"Onde seu dinheiro mudou?"*), com pistas em 3 degraus, opção de pular e desafio final **Situação nova**.
-  - **Parte 3 (`#recibo`, [recibo.js](src/ui/recibo.js), [fluxo.js](src/ui/fluxo.js), [comparacao.js](src/ui/comparacao.js)):** Diagrama *"O caminho do seu dinheiro"*, comprovante em tabela (desktop) ou cartões (mobile) com link *"Rever este passo"*, conferência matemática, copiar/imprimir, comparação A × B e campo local opcional *"Explique este recibo com suas palavras"*.
-  - **Encerramento (`#projecao`, [projecao.json](data/projecao.json), [projecao.js](src/calculo/projecao.js), [src/ui/projecao.js](src/ui/projecao.js), [carteira.js](src/ui/carteira.js)):** Projeção estritamente hipotética por faixas (incluindo queda) com alavancas de aporte, câmbio e horizonte, mais os 4 acontecimentos da carteira de `197` cotas.
-- **Motor puro isolado ([dinheiro.js](src/calculo/dinheiro.js), [simulador.js](src/calculo/simulador.js)):** Aritmética exata em centavos `BigInt`, sem dependências de Node.js e sem leitura de arquivos KYC.
-- **KYC fictício separado ([kyc-documentos.json](data/kyc-documentos.json), [kyc.js](src/ui/kyc.js)):** Identificador sintético `TESTE-001`, sem CPF real e com os 3 casos (`todos_presentes`, `comprovante_ausente`, `dados_inconsistentes`) sem qualquer impacto financeiro.
+- **Personagem-guia Stitch e marca centralizada ([marca.js](src/conteudo/marca.js), [guia.js](src/ui/guia.js)):**
+  - Mascote original provisória em SVG inline com **5 expressões** (`neutra`, `feliz`, `comemorando`, `pensativa`, `incentivando`), sempre com balões curtos (≤ 2 frases) em HTML real e opção **"Ocultar a guia"**.
+- **Mapa visual e lições estilo Duolingo sem punição ([trilha.js](src/conteudo/trilha.js), [src/ui/trilha.js](src/ui/trilha.js), [progresso.js](src/progresso/progresso.js)):**
+  - **Parte 1 (`#comecar`):** Campo único em reais, destino claro em USD, botões segmentados de cenário, exemplos rápidos e tratamento amigável de aporte insuficiente com valor mínimo sugerido.
+  - **Parte 2 (`#aprender`):** Mapa visual em `<ol>` com **8 nós** (5 módulos na ordem do dinheiro + **Situação nova** + **Recibo** + **E se mudar?**) combinando ícone + rótulo + estilo de borda para cada estado (`Bloqueado`, `Disponível`, `Em andamento`, `Concluído`, `Pulado`), com navegação livre.
+  - **Telas curtas por módulo:** explicação simples → acordeão opcional *"Quero entender melhor (5 perguntas)"* → 2 a 3 mini-atividades alternando os **6 formatos acessíveis** (banco de palavras por toque, verdadeiro/falso, escolha da conta certa, ordenação por *Subir/Descer*, classificação de movimento e digitar resultado com conta guiada) → tela comemorativa final. Fluxo `Verificar` → faixa acolhedora com motivo → `Continuar`, pistas em 3 degraus e `"Pular por enquanto"`.
+  - **Gamificação não punitiva (`localStorage` local):** XP, sequência de acertos (que apenas recomeça ao errar sem tirar pontos), 6 conquistas, sons curtos via Web Audio **desligados por padrão** ([som.js](src/ui/som.js)), tema claro/escuro manual ou automático, `prefers-reduced-motion` e botão **"Apagar meu progresso"**.
+- **Parte 3 (`#recibo`) e Encerramento (`#projecao`):** Diagrama *"O caminho do seu dinheiro"*, comprovante com link *"Rever este passo"*, comparação A × B, explicação própria local, projeção estritamente hipotética por faixas ([projecao.json](data/projecao.json), [src/calculo/projecao.js](src/calculo/projecao.js)) e os 4 acontecimentos de `197` cotas ([carteira.js](src/ui/carteira.js)).
+- **Motor puro e KYC isolado:** Cálculos exatos em `BigInt` ([dinheiro.js](src/calculo/dinheiro.js), [simulador.js](src/calculo/simulador.js)) intactos desde a `v1.0.0`, e documentos fictícios `TESTE-001` sem CPF ([kyc-documentos.json](data/kyc-documentos.json), [kyc.js](src/ui/kyc.js)).
 - **Limitações declaradas:** Simulação educativa com parâmetros, projeções e documentos 100% fictícios; não realiza remessas reais, não consulta cotações em tempo real e nunca faz previsão ou promessa de retorno.
+
+### Como Substituir o Nome ou a Mascote da Guia por Arquivos Oficiais
+1. Adicione as 5 expressões oficiais em `/assets/marca/` (`neutra.svg`, `feliz.svg`, `comemorando.svg`, `pensativa.svg`, `incentivando.svg`, ou outro formato de imagem local).
+2. Edite **apenas** [src/conteudo/marca.js](src/conteudo/marca.js), atualizando `nomeGuia`, `arquivosMascote` (se mudar a extensão) e trocando `modoMascote: "svg_inline"` para `"arquivo_local"`.
 
 ---
 
-## Documentação do Projeto
+## Documentação e Screenshots
 
 - [PLANO.md](docs/PLANO.md) — Arquitetura e plano de execução
-- [DECISOES.md](docs/DECISOES.md) — Decisões de matemática, stack e acessibilidade
-- [PESQUISA-DESIGN.md](docs/PESQUISA-DESIGN.md) — Pesquisa UX (Wise, Duolingo, Khan Academy, Brilliant.org, design systems) e licenças
-- [DECISOES-DESIGN.md](docs/DECISOES-DESIGN.md) — Sistema de design, 5 identidades, modo escuro e trilha guiada
-- [ACESSIBILIDADE.md](docs/ACESSIBILIDADE.md) — Resultados (`axe-core`: 0 violações nas 10 rotas; Lighthouse: 100/100) e limitações
+- [DECISOES.md](docs/DECISOES.md) — Matemática, stack, acessibilidade e configuração da marca/guia
+- [PESQUISA-DESIGN.md](docs/PESQUISA-DESIGN.md) — Pesquisa UX (Wise, Duolingo, Zogo, Khan Academy, Brilliant.org, design systems) e licenças
+- [DECISOES-DESIGN.md](docs/DECISOES-DESIGN.md) — Tokens, tema escuro, mapa visual, lições curtas e gamificação não punitiva
+- [ACESSIBILIDADE.md](docs/ACESSIBILIDADE.md) — `axe-core` (0 violações em 11 rotas claras e 5 escuras), Lighthouse (`100/100`), teclado e limitações
 - [VALIDACAO.md](docs/VALIDACAO.md) — Protocolo de teste e tabela em branco para validação com usuários
-- [ROTEIRO-DEMO.md](docs/ROTEIRO-DEMO.md) — Roteiro de demonstração de 3 a 5 minutos seguindo as 3 partes + encerramento
-- [CHECKLIST-ENTREGA.md](docs/CHECKLIST-ENTREGA.md) — Passo a passo final para publicação, troca de visibilidade para público e envio
-- [docs/screenshots/](docs/screenshots/) — Comparativos visuais em desktop (`1280×1200`) e mobile (`360×900`)
+- [ROTEIRO-DEMO.md](docs/ROTEIRO-DEMO.md) — Roteiro de demonstração de 3 a 5 minutos
+- [CHECKLIST-ENTREGA.md](docs/CHECKLIST-ENTREGA.md) — Passo a passo final para publicação e entrega
+- [docs/screenshots/](docs/screenshots/) — Capturas em `1280px` e `360px`:
+  - Mapa visual: [guia-mapa-desktop.png](docs/screenshots/guia-mapa-desktop.png) | [guia-mapa-mobile-360.png](docs/screenshots/guia-mapa-mobile-360.png)
+  - Lição curta: [guia-licao-desktop.png](docs/screenshots/guia-licao-desktop.png) | [guia-licao-mobile-360.png](docs/screenshots/guia-licao-mobile-360.png)
+  - Feedback de erro: [guia-feedback-erro-desktop.png](docs/screenshots/guia-feedback-erro-desktop.png) | [guia-feedback-erro-mobile-360.png](docs/screenshots/guia-feedback-erro-mobile-360.png)
+  - Feedback de acerto: [guia-feedback-acerto-desktop.png](docs/screenshots/guia-feedback-acerto-desktop.png) | [guia-feedback-acerto-mobile-360.png](docs/screenshots/guia-feedback-acerto-mobile-360.png)
+  - Situação nova: [guia-situacao-nova-desktop.png](docs/screenshots/guia-situacao-nova-desktop.png) | [guia-situacao-nova-mobile-360.png](docs/screenshots/guia-situacao-nova-mobile-360.png)
+  - Recibo final: [guia-recibo-desktop.png](docs/screenshots/guia-recibo-desktop.png) | [guia-recibo-mobile-360.png](docs/screenshots/guia-recibo-mobile-360.png)
 - [declaracao-uso-ia.md](docs/declaracao-uso-ia.md) e [referencias.md](docs/referencias.md)
 
 ---
@@ -104,7 +118,7 @@ Entradas textuais preservam os dígitos informados, inclusive em valores maiores
 
 O parser arredonda uma única vez para centavos. Por compatibilidade, `1.020` significa mil e vinte, enquanto `1,020` significa um real e dois centavos. Use duas casas decimais para evitar ambiguidade. Formatos numéricos científicos são aceitos quando recebidos como `number`; texto científico não é uma entrada monetária aceita.
 
-A suíte possui 20 testes. A verificação de navegador e suas limitações estão em [ACESSIBILIDADE.md](docs/ACESSIBILIDADE.md). Resultados reais com usuários continuam pendentes.
+A suíte possui 32 testes automatizados verdes (`npm test`). A verificação de navegador e suas limitações estão em [ACESSIBILIDADE.md](docs/ACESSIBILIDADE.md). Resultados reais com usuários continuam pendentes.
 
 ## Créditos e Aviso Final
 

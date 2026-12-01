@@ -1,31 +1,40 @@
-# Roteiro de Demonstração (3 a 5 min) — Trilha Guiada Rota Global (Grupo STITCH)
+# Roteiro de Demonstração (3 a 5 min) — Rota Global Guiado pela Stitch (Grupo STITCH)
 
 > *Simulação educativa. Não movimenta dinheiro nem representa uma oferta de investimento.*
 
----
-
-## 0:00 – 0:35 | Parte 1 — Começar (Entrada e Dor do Usuário)
-- **Tela:** `#comecar` com a faixa superior fixa do aviso obrigatório.
-- **Falar:**
-  > “Quem investe fora do país pela primeira vez manda reais e recebe cotas em dólar sem conseguir reconstruir o caminho do dinheiro. No **Rota Global** (Grupo **STITCH**), organizamos a experiência como uma trilha guiada em 3 partes mais um encerramento. Na **Parte 1 (Começar)**, a pessoa digita um único valor em reais, vê claramente o destino em USD e escolhe entre o Cenário A (`R$ 5,00`) e o Cenário B (`R$ 5,50`). Se o aporte for insuficiente para pagar a taxa e 1 cota, explicamos quanto falta e oferecemos um botão para usar o valor mínimo sugerido.”
+**Contexto do evento:** Solução do **Grupo STITCH** para o **Hacklab Glina 2026 — Desafio D-2 ("Quanto vira em dólar?")**. A **Glina** é uma empresa de plataforma e infraestrutura tecnológica para estruturação patrimonial cross-border e acesso a produtos financeiros internacionais (citada aqui apenas como contexto do desafio, sem sugerir parceria ou endosso).
 
 ---
 
-## 0:35 – 1:40 | Parte 2 — Aprender Passo a Passo (5 Módulos + Situação Nova)
-- **Tela:** `#aprender` percorrendo rapidamente do Módulo 1 (`IOF simulado`) ao Módulo 5 (`Cotas, arredondamento e sobra`) e mostrando a `Situação nova`.
+## 0:00 – 0:40 | Parte 1 — Começar com a Guia Stitch (`#comecar`)
+- **Tela:** `#comecar`, mostrando a faixa fixa do aviso obrigatório, a barra superior de XP/preferências (**Som: desligado** por padrão, **Ocultar a guia**, **Tema escuro**, **Apagar meu progresso**) e o balão da **Stitch**.
 - **Falar:**
-  > “A **Parte 2** é o coração do app: uma sub-trilha com **5 módulos na ordem exata em que o dinheiro se move** — IOF simulado, Cotação e spread, Conversão para dólar, Taxa da estrutura e Cotas com sobra. Cada módulo sempre traz três blocos com os números reais do usuário: uma explicação simples de até 4 frases, um acordeão opcional com as 5 perguntas aprofundadas e uma atividade rápida em formatos alternados — banco de palavras por toque, verdadeiro ou falso, escolha da conta certa, ordenação por botões Subir/Descer e classificação de movimento — com pistas em 3 níveis e botão de pular para nunca prender ninguém. Ao final, a pessoa resolve uma **Situação nova** sozinha.”
+  > “Quem investe no exterior pela primeira vez manda reais e recebe cotas em dólar sem entender para onde o dinheiro foi. Para o **Hacklab Glina 2026**, o **Grupo STITCH** estruturou o **Rota Global** como uma trilha interativa guiada pela **Stitch** — uma personagem que traduz termos como *remessa*, *câmbio* e *conta em dólar* para a vida real. Na **Parte 1**, a pessoa informa o aporte em reais, vê o destino em USD e alterna entre os cenários A (`R$ 5,00`) e B (`R$ 5,50`), com botão automático de valor mínimo quando o aporte é insuficiente.”
 
 ---
 
-## 1:40 – 2:30 | Parte 3 — Recibo, Comparação A × B e Explicar com Suas Palavras
-- **Tela:** `#recibo` mostrando *"O caminho do seu dinheiro"*, tabela do comprovante com link *"Rever este passo"*, comparação A × B (`197` vs. `179` cotas) e campo *"Explique este recibo com suas palavras"*.
+## 0:40 – 1:45 | Parte 2 — Mapa Visual e Lição Curta Estilo Duolingo (`#aprender` → `#aprender/iof`)
+- **Tela:** `#aprender` mostrando o **caminho de 8 nós** (ícone + texto + borda por estado) e as **6 conquistas**; depois clicar no Módulo 1 (`IOF simulado`) para mostrar as telas únicas, errar de propósito no banco de palavras e acertar em seguida.
 - **Falar:**
-  > “Na **Parte 3**, reunimos o diagrama proporcional *O caminho do seu dinheiro*, o comprovante legível com cada custo na sua própria base — **nunca somamos percentuais de bases diferentes** — e o link *Rever este passo* voltando direto ao módulo correspondente. Logo abaixo, a comparação A × B mostra que mudar apenas a cotação entrega `18` cotas a menos no Cenário B (`179` em vez de `197`), e um campo local convida a pessoa a explicar o recibo com suas próprias palavras.”
+  > “Ao avançar para **Aprender**, a pessoa vê um caminho visual de nós — do IOF até o recibo — com navegação livre e **sem vidas, sem timers e sem punição**. Dentro de cada módulo, as lições têm uma ideia por tela com barra de progresso no topo: explicação simples com os números do usuário, acordeão opcional de 5 perguntas (*Quero entender melhor*) e mini-atividades em **6 formatos acessíveis** — banco de palavras por toque, verdadeiro/falso, escolha da conta, ordenação por botões Subir/Descer, classificação de movimento e digitação guiada. Quando erramos de propósito, a Stitch muda a expressão para acolher e mostrar o porquê, sem tirar XP; ao acertar, ganha XP, sequência e selos salvos só no navegador.”
 
 ---
 
-## 2:30 – 3:15 | Encerramento — E se mudar? + KYC Independente
-- **Tela:** `#projecao` mostrando o rótulo fixo de projeção hipotética, alavancas, faixas em SVG (incluindo queda) e os 4 acontecimentos de `197` cotas; depois clicar em `Documentos fictícios (KYC)` (`#documentos`).
+## 1:45 – 2:30 | Fase Final da Prática — Situação Nova (`#aprender/situacao-nova`)
+- **Tela:** Nó especial **Situação nova**, resolvendo `R$ 2.040,00` no Cenário B (`35` cotas e `US$ 0,00`), exibindo a memória de cálculo completa e o desbloqueio da conquista **Teste superado**.
 - **Falar:**
-  > “No encerramento (**E se mudar?**), mostramos de forma estritamente hipotética — nunca como promessa de retorno — faixas de ganho e perda conforme aporte, câmbio e horizonte de tempo, além dos 4 acontecimentos explicando por que ganhar `10%` na cota com dólar caindo `10%` resulta em `1%` abaixo em reais (`R$ 9.751,50`). Por fim, a seção independente de **Documentos fictícios (`TESTE-001`)** prova que pendências cadastrais nunca mudam o recibo. Tudo roda offline, com **0 violações no axe-core** em todas as 10 rotas e **100/100 no Lighthouse**.”
+  > “O critério eliminatório do edital é a pessoa resolver uma **situação nova sozinha**. Aqui testamos um aporte e cenário diferentes: o usuário calcula cotas inteiras e sobra, conta com 3 níveis de pistas se precisar, confere toda a memória de cálculo na hora e segue para o recibo.”
+
+---
+
+## 2:30 – 3:15 | Parte 3 — Você Chegou ao Recibo! (`#recibo`)
+- **Tela:** `#recibo` mostrando a Stitch comemorando, *"O caminho do seu dinheiro"*, tabela linha a linha com *"Rever este passo"*, comparação A × B (`197` vs. `179` cotas) e o campo *"Explique este recibo com suas palavras"*.
+- **Falar:**
+  > “Na **Parte 3**, reunimos o fluxo proporcional, o comprovante em que cada custo aparece na sua própria base — **nunca somamos percentuais de bases diferentes** — e links diretos (*Rever este passo*) de volta a cada módulo. Abaixo, a comparação A × B comprova o impacto da cotação e um campo local convida a pessoa a resumir o recibo com suas próprias palavras.”
+
+---
+
+## 3:15 – 3:55 | Encerramento (`#projecao`) e KYC Independente (`#documentos`)
+- **Tela:** `#projecao` (destacando o rótulo fixo de projeção hipotética com faixas negativas e os 4 acontecimentos de `197` cotas) e `#documentos` (`TESTE-001`).
+- **Falar:**
+  > “No encerramento (**E se mudar?**), mostramos cenários estritamente inventados para ensinar — incluindo perdas e o caso clássico de cota `+10%` com dólar `−10%` resultando em `R$ 9.751,50`. E em **Documentos fictícios (`TESTE-001`)** provamos que pendências cadastrais não alteram taxas nem cotas. Tudo funciona offline, com **32 testes verdes**, **0 violações no axe-core** em modo claro e escuro e **100/100 no Lighthouse Accessibility**.”
