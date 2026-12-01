@@ -8,6 +8,11 @@
       name="description"
       content="Trilha educativa do Grupo STITCH para o Desafio D-2 do Hacklab Glina 2026: entenda passo a passo quanto de reais vira cotas em dólar."
     />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230a4c7d'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23f8fafc'/%3E%3Cpath d='M16 3l3 5h-6z' fill='%23f59e0b'/%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="./src/ui/tokens.css" />
     <link rel="stylesheet" href="./src/ui/styles.css" />
   </head>
@@ -99,6 +104,65 @@
             </a>
           </div>
         </nav>
+
+        <div class="barra-preferencias" role="region" aria-label="Progresso de aprendizagem e preferências locais">
+          <div class="hud-metricas">
+            <span id="hud-xp" class="hud-chip num">0 XP</span>
+            <span id="hud-sequencia" class="hud-chip num">Sequência: 0</span>
+            <button id="btn-abrir-conquistas" type="button" class="btn btn-secondary btn-compacto">
+              Conquistas (0/6)
+            </button>
+          </div>
+
+          <div class="prefs-acoes">
+            <button
+              id="btn-toggle-guia"
+              type="button"
+              class="btn btn-secondary btn-compacto"
+              aria-pressed="false"
+            >
+              Ocultar a guia
+            </button>
+            <button
+              id="btn-toggle-som"
+              type="button"
+              class="btn btn-secondary btn-compacto"
+              aria-pressed="false"
+            >
+              Som: desligado
+            </button>
+            <button
+              id="btn-toggle-tema"
+              type="button"
+              class="btn btn-secondary btn-compacto"
+              aria-pressed="false"
+            >
+              Tema escuro
+            </button>
+            <button
+              id="btn-reset-progresso"
+              type="button"
+              class="btn btn-tertiary btn-compacto"
+            >
+              Apagar meu progresso
+            </button>
+          </div>
+        </div>
+
+        <div id="confirm-reset-wrap" class="confirm-reset-box" hidden role="alertdialog" aria-labelledby="titulo-confirm-reset">
+          <span id="titulo-confirm-reset">
+            Apagar seu XP, conquistas e módulos concluídos salvos neste navegador?
+          </span>
+          <div class="pistas-controles" style="margin-top:0;">
+            <button id="btn-confirm-reset-sim" type="button" class="btn btn-primary btn-compacto">
+              Sim, apagar progresso
+            </button>
+            <button id="btn-confirm-reset-nao" type="button" class="btn btn-secondary btn-compacto">
+              Cancelar
+            </button>
+          </div>
+        </div>
+        <p id="status-progresso-global" class="sr-only" role="status" aria-live="polite"></p>
       </div>
     </header>
 
@@ -119,6 +183,8 @@
           </div>
           <span id="moeda-destino-badge" class="mov-badge mov-troca">Destino: USD (Dólar)</span>
         </div>
+
+        <div id="guia-comecar"></div>
 
         <div class="hero-simulador">
           <form id="form-simulador" class="simulador-form" novalidate>
@@ -221,7 +287,7 @@
         <div class="card">
           <div class="section-head">
             <div>
-              <h2 id="titulo-recibo">Parte 3 — Recibo detalhado e conferência</h2>
+              <h2 id="titulo-recibo">Parte 3 — Você chegou ao recibo!</h2>
               <p class="section-sub">
                 Cada linha mostra moeda, base e conta exata, com link direto para rever o módulo
                 correspondente na Parte 2.
@@ -253,12 +319,13 @@
               </p>
             </div>
           </div>
+          <div id="guia-recibo"></div>
           <div class="field">
             <label for="texto-explicacao-usuario">Sua explicação do recibo (opcional)</label>
             <textarea
               id="texto-explicacao-usuario"
               rows="3"
-              placeholder="Ex.: Primeiro saiu 1% de IOF em reais, depois dividimos pelo câmbio com spread, pagamos US$ 10 da estrutura e compramos cotas inteiras de US$ 10."
+              placeholder="Ex.: Primeiro saiu o imposto simulado em reais, depois dividimos pelo câmbio com spread, pagamos a taxa fixa em dólar e compramos cotas inteiras."
             ></textarea>
             <div class="pistas-controles">
               <button id="btn-registrar-explicacao" type="button" class="btn btn-secondary">
@@ -299,6 +366,7 @@
               </p>
             </div>
           </div>
+          <div id="guia-projecao"></div>
           <div id="conteudo-projecao" aria-live="polite"></div>
         </div>
 
@@ -345,6 +413,7 @@
           </div>
           <span class="badge badge-pendente">FICTÍCIO — não afeta o cálculo</span>
         </div>
+        <div id="guia-documentos"></div>
         <div id="conteudo-kyc"></div>
 
         <div class="step-footer-nav">

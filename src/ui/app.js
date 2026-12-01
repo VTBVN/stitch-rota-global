@@ -1,11 +1,27 @@
 import { formatarMoeda } from "../calculo/dinheiro.js";
 import { simularAporte } from "../calculo/simulador.js";
+import { obterFalaGuiaInicialComecar, obterNomeGuia } from "../conteudo/marca.js";
+import {
+  apagarProgressoLocal,
+  atualizarPreferencias,
+  carregarProgressoLocal,
+  CATALOGO_CONQUISTAS,
+  concluirNo,
+  entrarNo,
+  pularNo,
+  registrarAcerto,
+  registrarErro,
+  resetarProgresso,
+  salvarProgressoLocal,
+} from "../progresso/progresso.js";
 import { renderCarteira } from "./carteira.js";
 import { renderComparacao } from "./comparacao.js";
 import { clearAndAppend, el } from "./dom.js";
+import { renderBalaoGuia } from "./guia.js";
 import { renderKyc } from "./kyc.js";
 import { renderProjecao } from "./projecao.js";
 import { renderRecibo, renderResumoEntradaComecar } from "./recibo.js";
+import { tocarSomFeedback } from "./som.js";
 import { renderTrilha } from "./trilha.js";
 
 const STEPS_VALIDOS = new Set([
@@ -17,6 +33,7 @@ const STEPS_VALIDOS = new Set([
 ]);
 
 const SUBPASSOS_VALIDOS = new Set([
+  "mapa",
   "iof",
   "cambio",
   "conversao",
@@ -41,9 +58,29 @@ function resolverRotaDoHash() {
   const bruto = (window.location.hash || "").replace(/^#/, "");
   const [stepBruto, subBruto] = bruto.split("/");
   const step = STEPS_VALIDOS.has(stepBruto) ? stepBruto : "comecar";
-  const subpasso =
-    step === "aprender" && SUBPASSOS_VALIDOS.has(subBruto) ? subBruto : null;
+  let subpasso = null;
+  if (step === "aprender") {
+    subpasso = SUBPASSOS_VALIDOS.has(subBruto) ? subBruto : "mapa";
+  }
   return { step, subpasso };
+}
+
+function obterTemaEfetivoEscuro(temaPreferido) {
+  if (temaPreferido === "escuro") return true;
+  if (temaPreferido === "claro") return false;
+  return Boolean(
+    window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+  );
+}
+
+function aplicarTemaNoDocumento(temaPreferido) {
+  if (temaPreferido === "escuro") {
+    document.documentElement.dataset.theme = "dark";
+  } else if (temaPreferido === "claro") {
+    document.documentElement.dataset.theme = "light";
+  } else {
+    delete document.documentElement.dataset.theme;
+  }
 }
 
 async function iniciar() {
@@ -74,21 +111,42 @@ async function iniciar() {
   const containerCarteira = document.getElementById("conteudo-carteira");
   const containerKyc = document.getElementById("conteudo-kyc");
 
+  const containerGuiaComecar = document.getElementById("guia-comecar");
+  const containerGuiaRecibo = document.getElementById("guia-recibo");
+  const containerGuiaProjecao = document.getElementById("guia-projecao");
+  const containerGuiaDocumentos = document.getElementById("guia-documentos");
+
+  const hudXp = document.getElementById("hud-xp");
+  const hudSequencia = document.getElementById("hud-sequencia");
+  const btnAbrirConquistas = document.getElementById("btn-abrir-conquistas");
+  const btnToggleGuia = document.getElementById("btn-toggle-guia");
+  const btnToggleSom = document.getElementById("btn-toggle-som");
+  const btnToggleTema = document.getElementById("btn-toggle-tema");
+  const btnResetProgresso = document.getElementById("btn-reset-progresso");
+  const confirmResetWrap = document.getElementById("confirm-reset-wrap");
+  const btnConfirmResetSim = document.getElementById("btn-confirm-reset-sim");
+  const btnConfirmResetNao = document.getElementById("btn-confirm-reset-nao");
+  const statusGlobal = document.getElementById("status-progresso-global");
+
   const txtExplicacao = document.getElementById("texto-explicacao-usuario");
   const btnExplicacao = document.getElementById("btn-registrar-explicacao");
   const feedbackExplicacao = document.getElementById("feedback-explicacao-usuario");
 
   const listaCenarios = Object.values(parametros.cenarios);
   const rotaInicial = resolverRotaDoHash();
+  const progressoInicial = carregarProgressoLocal(window.localStorage);
 
   const estadoUI = {
     stepAtivo: rotaInicial.step,
-    subpassoAprender: rotaInicial.subpasso || "iof",
+    subpassoAprender: rotaInicial.subpasso || "mapa",
     aporteTexto: formatarValorInput(parametros.carteiraReferencia.aporteBrl),
     cenarioId: parametros.carteiraReferencia.cenarioId,
-    modulosStatus: {},
+    progresso: progressoInicial,
+    telaModulo: {},
     estadoAtividades: {},
+    pistasAtividade: {},
     pistasModulo: {},
+    ultimoResumoConclusao: {},
     indiceSituacaoNova: 0,
     desafioAtualId: null,
     tentativaNovaCotas: "",
@@ -101,10 +159,125 @@ async function iniciar() {
     casoKycId: kycData.casosTesteKyc?.[0]?.id || "todos_presentes",
   };
 
+  function persistirProgresso() {
+    salvarProgressoLocal(window.localStorage, estadoUI.progresso);
+  }
+
+  function anunciarStatusGlobal(msg) {
+    if (statusGlobal) statusGlobal.textContent = msg;
+  }
+
+  function atualizarHudEPreferencias() {
+    const p = estadoUI.progresso;
+    aplicarTemaNoDocumento(p.preferencias.tema);
+
+    if (hudXp) hudXp.textContent = `${p.xp} XP`;
+    if (hudSequencia) hudSequencia.textContent = `Sequência: ${p.sequenciaAcertos}`;
+    if (btnAbrirConquistas) {
+      btnAbrirConquistas.textContent = `Conquistas (${p.conquistas.length}/${CATALOGO_CONQUISTAS.length})`;
+    }
+    if (btnToggleGuia) {
+      const oculta = Boolean(p.preferencias.ocultarGuia);
+      btnToggleGuia.setAttribute("aria-pressed", oculta ? "true" : "false");
+      btnToggleGuia.textContent = oculta ? "Mostrar a guia" : "Ocultar a guia";
+    }
+    if (btnToggleSom) {
+      const ativo = Boolean(p.preferencias.somAtivo);
+      btnToggleSom.setAttribute("aria-pressed", ativo ? "true" : "false");
+      btnToggleSom.textContent = ativo ? "Som: ligado" : "Som: desligado";
+    }
+    if (btnToggleTema) {
+      const escuro = obterTemaEfetivoEscuro(p.preferencias.tema);
+      btnToggleTema.setAttribute("aria-pressed", escuro ? "true" : "false");
+      btnToggleTema.textContent = escuro ? "Tema claro" : "Tema escuro";
+    }
+  }
+
+  function renderGuiasNasTelas(simulacao) {
+    const ocultar = Boolean(estadoUI.progresso.preferencias.ocultarGuia);
+    const nomeGuia = obterNomeGuia();
+
+    if (containerGuiaComecar) {
+      let falasComecar = obterFalaGuiaInicialComecar();
+      let expComecar = "neutra";
+      let tomComecar = "padrao";
+      if (simulacao?.valido && !simulacao.concluida) {
+        expComecar = "incentivando";
+        tomComecar = "warn";
+        falasComecar = [
+          "Esse valor ainda não cobre a taxa fixa em dólar mais uma cota inteira.",
+          `Sem problema! Use o botão "Usar valor mínimo sugerido" abaixo para testar na hora.`,
+        ];
+      }
+      const no = renderBalaoGuia({
+        expressao: expComecar,
+        falas: falasComecar,
+        ocultarGuia: ocultar,
+        tom: tomComecar,
+      });
+      clearAndAppend(containerGuiaComecar, no);
+    }
+
+    if (containerGuiaRecibo) {
+      const no = renderBalaoGuia({
+        expressao: "comemorando",
+        falas: [
+          "Você chegou ao recibo! Agora todo o caminho do seu dinheiro está aberto linha por linha.",
+          "Explique com suas palavras o que aconteceu com seu dinheiro no campo abaixo para consolidar o aprendizado.",
+        ],
+        ocultarGuia: ocultar,
+        tom: "ok",
+      });
+      clearAndAppend(containerGuiaRecibo, no);
+    }
+
+    if (containerGuiaProjecao) {
+      const no = renderBalaoGuia({
+        expressao: "pensativa",
+        falas: [
+          "Nesta etapa usamos números inventados só para ensinar como prazo e câmbio mudam os resultados.",
+          `Lembre-se: ${nomeGuia} nunca promete retorno — experimente inclusive o cenário negativo.`,
+        ],
+        ocultarGuia: ocultar,
+      });
+      clearAndAppend(containerGuiaProjecao, no);
+    }
+
+    if (containerGuiaDocumentos) {
+      const no = renderBalaoGuia({
+        expressao: "neutra",
+        falas: [
+          "Aqui simulamos a conferência de cadastro (KYC) com o perfil fictício TESTE-001.",
+          "Mesmo quando falta um documento, seu cálculo financeiro e suas cotas continuam exatamente iguais.",
+        ],
+        ocultarGuia: ocultar,
+      });
+      clearAndAppend(containerGuiaDocumentos, no);
+    }
+  }
+
   function aplicarRotaVisual(stepId, subpasso, moverFoco = false) {
     estadoUI.stepAtivo = STEPS_VALIDOS.has(stepId) ? stepId : "comecar";
     if (subpasso && SUBPASSOS_VALIDOS.has(subpasso)) {
       estadoUI.subpassoAprender = subpasso;
+    } else if (estadoUI.stepAtivo === "aprender") {
+      estadoUI.subpassoAprender = "mapa";
+    }
+
+    if (
+      estadoUI.stepAtivo === "aprender" &&
+      estadoUI.subpassoAprender !== "mapa"
+    ) {
+      estadoUI.progresso = entrarNo(estadoUI.progresso, estadoUI.subpassoAprender);
+      persistirProgresso();
+    } else if (estadoUI.stepAtivo === "recibo") {
+      const res = concluirNo(estadoUI.progresso, "recibo");
+      estadoUI.progresso = res.progresso;
+      persistirProgresso();
+    } else if (estadoUI.stepAtivo === "projecao") {
+      const res = concluirNo(estadoUI.progresso, "projecao");
+      estadoUI.progresso = res.progresso;
+      persistirProgresso();
     }
 
     document.querySelectorAll("[data-step-panel]").forEach((painel) => {
@@ -131,6 +304,12 @@ async function iniciar() {
     }
   }
 
+  function limparEstadoTransitorioDeSimulacao() {
+    estadoUI.estadoAtividades = {};
+    estadoUI.pistasAtividade = {};
+    estadoUI.telaModulo = {};
+  }
+
   function renderSeletorCenario() {
     clearAndAppend(
       cenarioRadiogroup,
@@ -147,7 +326,7 @@ async function iniciar() {
             dataset: { cenarioId: cen.id },
             onClick: () => {
               estadoUI.cenarioId = cen.id;
-              estadoUI.estadoAtividades = {};
+              limparEstadoTransitorioDeSimulacao();
               renderSeletorCenario();
               atualizarTudo(false);
             },
@@ -161,7 +340,7 @@ async function iniciar() {
               if (novoIdx !== null) {
                 e.preventDefault();
                 estadoUI.cenarioId = listaCenarios[novoIdx].id;
-                estadoUI.estadoAtividades = {};
+                limparEstadoTransitorioDeSimulacao();
                 renderSeletorCenario();
                 const proximo = cenarioRadiogroup.querySelector(
                   `[data-cenario-id="${estadoUI.cenarioId}"]`
@@ -196,7 +375,7 @@ async function iniciar() {
           onClick: () => {
             estadoUI.aporteTexto = formatarValorInput(valor);
             aporteInput.value = estadoUI.aporteTexto;
-            estadoUI.estadoAtividades = {};
+            limparEstadoTransitorioDeSimulacao();
             atualizarTudo(false);
           },
         },
@@ -204,6 +383,73 @@ async function iniciar() {
       )
     )
   );
+
+  function criarCallbacksTrilha() {
+    return {
+      onVoltarMapa: () => {
+        estadoUI.subpassoAprender = "mapa";
+        if (window.location.hash !== "#aprender/mapa") {
+          window.location.hash = "#aprender/mapa";
+        } else {
+          atualizarTudo(false);
+        }
+        window.scrollTo({ top: 0 });
+      },
+      onAbrirModulo: (subId) => {
+        estadoUI.progresso = entrarNo(estadoUI.progresso, subId);
+        persistirProgresso();
+        atualizarHudEPreferencias();
+        estadoUI.subpassoAprender = subId;
+        estadoUI.telaModulo[subId] = 0;
+        if (window.location.hash !== `#aprender/${subId}`) {
+          window.location.hash = `#aprender/${subId}`;
+        } else {
+          atualizarTudo(false);
+        }
+        window.scrollTo({ top: 0 });
+        document.getElementById("modulo-titulo-ativo")?.focus({ preventScroll: false });
+      },
+      onRegistrarAcerto: (opcoes) => {
+        const res = registrarAcerto(estadoUI.progresso, opcoes);
+        estadoUI.progresso = res.progresso;
+        persistirProgresso();
+        atualizarHudEPreferencias();
+        tocarSomFeedback("acerto", estadoUI.progresso.preferencias.somAtivo);
+        return res;
+      },
+      onRegistrarErro: () => {
+        estadoUI.progresso = registrarErro(estadoUI.progresso);
+        persistirProgresso();
+        atualizarHudEPreferencias();
+        tocarSomFeedback("erro", estadoUI.progresso.preferencias.somAtivo);
+      },
+      onConcluirModulo: (noId, opcoes) => {
+        const res = concluirNo(estadoUI.progresso, noId, opcoes);
+        estadoUI.progresso = res.progresso;
+        estadoUI.ultimoResumoConclusao[noId] = {
+          xpGanho: res.xpGanho,
+          novasConquistas: res.novasConquistas,
+        };
+        persistirProgresso();
+        atualizarHudEPreferencias();
+        tocarSomFeedback("conclusao", estadoUI.progresso.preferencias.somAtivo);
+        return res;
+      },
+      onPularModuloSePendente: (noId) => {
+        estadoUI.progresso = pularNo(estadoUI.progresso, noId);
+        persistirProgresso();
+        atualizarHudEPreferencias();
+      },
+      onIrParaRecibo: () => {
+        window.location.hash = "#recibo";
+        window.scrollTo({ top: 0 });
+      },
+      onIrParaProjecao: () => {
+        window.location.hash = "#projecao";
+        window.scrollTo({ top: 0 });
+      },
+    };
+  }
 
   function atualizarTudo(focarResultado = false) {
     const simulacao = simularAporte(
@@ -225,36 +471,24 @@ async function iniciar() {
     const onUsarMinimo = (minimoBrl) => {
       estadoUI.aporteTexto = formatarValorInput(minimoBrl);
       aporteInput.value = estadoUI.aporteTexto;
-      estadoUI.estadoAtividades = {};
+      limparEstadoTransitorioDeSimulacao();
       atualizarTudo(true);
     };
+
+    atualizarHudEPreferencias();
+    renderGuiasNasTelas(simulacao);
 
     renderResumoEntradaComecar(containerResumoComecar, simulacao, parametros, {
       onUsarMinimo,
     });
 
-    renderTrilha(containerTrilha, simulacao, parametros, estadoUI, {
-      onIrParaModulo: (subId) => {
-        estadoUI.subpassoAprender = subId;
-        if (window.location.hash !== `#aprender/${subId}`) {
-          window.location.hash = `#aprender/${subId}`;
-        } else {
-          renderTrilha(containerTrilha, simulacao, parametros, estadoUI, {
-            onIrParaModulo: (id) => {
-              estadoUI.subpassoAprender = id;
-              window.location.hash = `#aprender/${id}`;
-            },
-            onIrParaRecibo: () => {
-              window.location.hash = "#recibo";
-            },
-          });
-        }
-        document.getElementById("modulo-titulo-ativo")?.focus({ preventScroll: false });
-      },
-      onIrParaRecibo: () => {
-        window.location.hash = "#recibo";
-      },
-    });
+    renderTrilha(
+      containerTrilha,
+      simulacao,
+      parametros,
+      estadoUI,
+      criarCallbacksTrilha()
+    );
 
     renderRecibo(containerRecibo, simulacao, parametros, { onUsarMinimo });
     renderComparacao(
@@ -273,7 +507,7 @@ async function iniciar() {
         onTrocarAporte: (novoValor) => {
           estadoUI.aporteTexto = formatarValorInput(novoValor);
           aporteInput.value = estadoUI.aporteTexto;
-          estadoUI.estadoAtividades = {};
+          limparEstadoTransitorioDeSimulacao();
           atualizarTudo(false);
         },
       }
@@ -293,10 +527,106 @@ async function iniciar() {
     }
   }
 
+  // Eventos dos controles globais (preferências + progresso)
+  if (btnAbrirConquistas) {
+    btnAbrirConquistas.addEventListener("click", () => {
+      estadoUI.subpassoAprender = "mapa";
+      if (window.location.hash !== "#aprender/mapa") {
+        window.location.hash = "#aprender/mapa";
+      } else {
+        aplicarRotaVisual("aprender", "mapa", false);
+        atualizarTudo(false);
+      }
+      setTimeout(() => {
+        const painel = document.getElementById("painel-conquistas");
+        painel?.scrollIntoView({ behavior: "smooth", block: "start" });
+        painel?.focus({ preventScroll: true });
+      }, 40);
+    });
+  }
+
+  if (btnToggleGuia) {
+    btnToggleGuia.addEventListener("click", () => {
+      const oculta = !estadoUI.progresso.preferencias.ocultarGuia;
+      estadoUI.progresso = atualizarPreferencias(estadoUI.progresso, {
+        ocultarGuia: oculta,
+      });
+      persistirProgresso();
+      atualizarTudo(false);
+      anunciarStatusGlobal(
+        oculta
+          ? `Guia ${obterNomeGuia()} ocultada localmente.`
+          : `Guia ${obterNomeGuia()} exibida novamente.`
+      );
+    });
+  }
+
+  if (btnToggleSom) {
+    btnToggleSom.addEventListener("click", () => {
+      const ativo = !estadoUI.progresso.preferencias.somAtivo;
+      estadoUI.progresso = atualizarPreferencias(estadoUI.progresso, {
+        somAtivo: ativo,
+      });
+      persistirProgresso();
+      atualizarHudEPreferencias();
+      if (ativo) {
+        tocarSomFeedback("acerto", true);
+      }
+      anunciarStatusGlobal(
+        ativo ? "Sons de feedback ativados." : "Sons de feedback desligados."
+      );
+    });
+  }
+
+  if (btnToggleTema) {
+    btnToggleTema.addEventListener("click", () => {
+      const escuroAtual = obterTemaEfetivoEscuro(
+        estadoUI.progresso.preferencias.tema
+      );
+      const novoTema = escuroAtual ? "claro" : "escuro";
+      estadoUI.progresso = atualizarPreferencias(estadoUI.progresso, {
+        tema: novoTema,
+      });
+      persistirProgresso();
+      atualizarHudEPreferencias();
+      anunciarStatusGlobal(
+        novoTema === "escuro" ? "Modo escuro ativado." : "Modo claro ativado."
+      );
+    });
+  }
+
+  if (btnResetProgresso && confirmResetWrap) {
+    btnResetProgresso.addEventListener("click", () => {
+      confirmResetWrap.hidden = false;
+      btnConfirmResetSim?.focus();
+    });
+  }
+
+  if (btnConfirmResetNao && confirmResetWrap) {
+    btnConfirmResetNao.addEventListener("click", () => {
+      confirmResetWrap.hidden = true;
+      btnResetProgresso?.focus();
+    });
+  }
+
+  if (btnConfirmResetSim && confirmResetWrap) {
+    btnConfirmResetSim.addEventListener("click", () => {
+      apagarProgressoLocal(window.localStorage);
+      estadoUI.progresso = resetarProgresso(estadoUI.progresso.preferencias);
+      limparEstadoTransitorioDeSimulacao();
+      estadoUI.ultimoResumoConclusao = {};
+      estadoUI.subpassoAprender = "mapa";
+      confirmResetWrap.hidden = true;
+      atualizarTudo(false);
+      anunciarStatusGlobal("Seu progresso de XP e conquistas foi apagado deste navegador.");
+      btnResetProgresso?.focus();
+    });
+  }
+
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     estadoUI.aporteTexto = aporteInput.value;
-    estadoUI.estadoAtividades = {};
+    limparEstadoTransitorioDeSimulacao();
     atualizarTudo(true);
   });
 
@@ -326,6 +656,11 @@ async function iniciar() {
   window.addEventListener("hashchange", () => {
     const novaRota = resolverRotaDoHash();
     const mudouStep = novaRota.step !== estadoUI.stepAtivo;
+    if (novaRota.subpasso && novaRota.subpasso !== "mapa") {
+      if (estadoUI.telaModulo[novaRota.subpasso] === undefined) {
+        estadoUI.telaModulo[novaRota.subpasso] = 0;
+      }
+    }
     aplicarRotaVisual(novaRota.step, novaRota.subpasso, mudouStep);
     atualizarTudo(false);
     if (!mudouStep && novaRota.subpasso) {

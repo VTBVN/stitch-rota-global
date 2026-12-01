@@ -41,7 +41,12 @@ test("Interface e módulos não usam CDNs ou chamadas externas em tempo de execu
   );
   assert.equal(externaRegex.test(indexHtml), false);
 
-  for (const pasta of ["../src/calculo/", "../src/conteudo/", "../src/ui/"]) {
+  for (const pasta of [
+    "../src/calculo/",
+    "../src/conteudo/",
+    "../src/progresso/",
+    "../src/ui/",
+  ]) {
     const dirUrl = new URL(pasta, import.meta.url);
     for (const nome of readdirSync(dirUrl)) {
       const conteudo = readFileSync(new URL(nome, dirUrl), "utf8");
@@ -120,6 +125,7 @@ test("Conteúdo da carteira explica dólar vs reais e traz os 4 acontecimentos",
   assert.ok(exp.pontos[2].includes("R$ 9.751,50"));
 });
 
+import { EXPRESSOES_VALIDAS, MARCA_CONFIG } from "../src/conteudo/marca.js";
 import { gerarModulosTrilha, MAPA_LINHA_PARA_MODULO } from "../src/conteudo/trilha.js";
 
 test("Trilha guiada gera 5 módulos ordenados, até 4 frases simples, 5 formatos alternados e 3 pistas", () => {
@@ -141,16 +147,57 @@ test("Trilha guiada gera 5 módulos ordenados, até 4 frases simples, 5 formatos
     ]
   );
 
+  const todosTipos = new Set();
   for (const mod of modulos) {
     assert.ok(mod.explicacaoSimples.length >= 2 && mod.explicacaoSimples.length <= 4);
     assert.ok(mod.aprofundamentos.length >= 1);
+    assert.ok(Array.isArray(mod.atividades) && mod.atividades.length >= 2);
+    assert.ok(Array.isArray(mod.falaGuiaIntro) && mod.falaGuiaIntro.length <= 2);
+    assert.ok(Array.isArray(mod.falaGuiaConclusao) && mod.falaGuiaConclusao.length <= 2);
+    for (const at of mod.atividades) {
+      todosTipos.add(at.tipo);
+    }
     assert.deepEqual(
       mod.pistas.map((p) => p.nivel),
       [1, 2, 3]
     );
   }
 
+  for (const formatoEsperado of [
+    "banco_palavras",
+    "verdadeiro_falso",
+    "escolha_conta",
+    "ordenar_passos",
+    "classificar_movimento",
+    "digitar_resultado",
+  ]) {
+    assert.ok(todosTipos.has(formatoEsperado), `Formato ausente: ${formatoEsperado}`);
+  }
+
   for (const linha of sim.linhasRecibo) {
     assert.ok(MAPA_LINHA_PARA_MODULO[linha.id]);
+  }
+});
+
+test("Marca centralizada usa grafia Glina, 5 expressões válidas e nenhuma ocorrência de Gina na UI/código", () => {
+  assert.equal(MARCA_CONFIG.organizadora, "Glina");
+  assert.ok(typeof MARCA_CONFIG.nomeGuia === "string" && MARCA_CONFIG.nomeGuia.length > 0);
+  assert.equal(EXPRESSOES_VALIDAS.length, 5);
+  for (const exp of EXPRESSOES_VALIDAS) {
+    assert.ok(MARCA_CONFIG.arquivosMascote[exp]);
+    assert.ok(MARCA_CONFIG.expressoesDescricao[exp]);
+  }
+
+  const regexGina = /\bGina\b/i;
+  for (const arquivo of ["../index.html", "../README.md", "../data/parametros.json", "../data/projecao.json"]) {
+    const conteudo = readFileSync(new URL(arquivo, import.meta.url), "utf8");
+    assert.equal(regexGina.test(conteudo), false, `Grafia incorreta encontrada em ${arquivo}`);
+  }
+  for (const pasta of ["../src/calculo/", "../src/conteudo/", "../src/progresso/", "../src/ui/"]) {
+    const dirUrl = new URL(pasta, import.meta.url);
+    for (const nome of readdirSync(dirUrl)) {
+      const conteudo = readFileSync(new URL(nome, dirUrl), "utf8");
+      assert.equal(regexGina.test(conteudo), false, `Grafia incorreta encontrada em ${pasta}${nome}`);
+    }
   }
 });

@@ -1,3 +1,10 @@
+/**
+ * Parte 2 — Experiência interativa estilo Duolingo:
+ * - Visão 1: Mapa visual de nós em <ol> semântica (bloqueado, disponível, em_andamento, concluído, pulado) + Conquistas.
+ * - Visão 2: Lição em telas únicas curtas (explicação simples -> acordeão 5 perguntas -> 2-3 mini-atividades -> conclusão).
+ * - Visão 3: Nó especial "Situação nova" (teste central do edital).
+ */
+
 import {
   formatarMoeda,
   formatarPercentual,
@@ -6,73 +13,236 @@ import {
 } from "../calculo/dinheiro.js";
 import { simularAporte } from "../calculo/simulador.js";
 import { CATEGORIAS_MOVIMENTO, gerarPistasSituacaoNova } from "../conteudo/atividades.js";
+import { obterNomeGuia } from "../conteudo/marca.js";
 import { gerarModulosTrilha } from "../conteudo/trilha.js";
+import {
+  CATALOGO_CONQUISTAS,
+  obterEstadoNo,
+  ORDEM_NOS_TRILHA,
+} from "../progresso/progresso.js";
 import { clearAndAppend, el } from "./dom.js";
+import { renderBalaoGuia } from "./guia.js";
 import { criarIcone } from "./icones.js";
 import { renderizarTextoComGlossario } from "./tooltip.js";
 
 const ICONE_PERGUNTA = ["info", "escudo", "troca", "cotacao", "compra"];
 
+const ESTADO_META = {
+  bloqueado: { rotulo: "Bloqueado", icone: "cadeado" },
+  disponivel: { rotulo: "Disponível", icone: "play" },
+  em_andamento: { rotulo: "Em andamento", icone: "estrela" },
+  concluido: { rotulo: "Concluído", icone: "sucesso" },
+  pulado: { rotulo: "Pulado", icone: "pular" },
+};
+
+const NOMES_CONQUISTAS = Object.fromEntries(
+  CATALOGO_CONQUISTAS.map((c) => [c.id, c.nome])
+);
+
+function textoNovasConquistas(ids = []) {
+  if (!ids || !ids.length) return "";
+  const nomes = ids.map((id) => NOMES_CONQUISTAS[id] || id);
+  return ` Nova conquista: ${nomes.join(", ")}!`;
+}
+
 /**
- * Renderiza a Parte 2 — Sub-trilha com os 5 módulos ordenados + Situação nova.
- * @param {HTMLElement} container
- * @param {object} simulacao
- * @param {object} parametros
- * @param {object} estadoUI
- * @param {{ onIrParaModulo: (id: string) => void, onIrParaRecibo: () => void }} callbacks
+ * Renderiza a Parte 2: Mapa visual ou a Lição/Situação Nova selecionada.
  */
 export function renderTrilha(container, simulacao, parametros, estadoUI, callbacks) {
   const modulos = gerarModulosTrilha(simulacao, parametros);
-  const subpassos = [...modulos.map((m) => m.id), "situacao-nova"];
+  const subpasso = estadoUI.subpassoAprender || "mapa";
 
-  if (!subpassos.includes(estadoUI.subpassoAprender)) {
-    estadoUI.subpassoAprender = modulos[0].id;
+  if (subpasso === "mapa") {
+    renderMapaTrilha(container, modulos, simulacao, estadoUI, callbacks);
+    return;
   }
 
-  // Barra de sub-etapas da Parte 2
-  const navSub = el(
-    "nav",
-    { className: "subtrilha-nav", "aria-label": "Módulos da trilha passo a passo" },
-    el(
-      "ol",
-      { className: "subtrilha-lista" },
-      subpassos.map((subId, idx) => {
-        const ehNova = subId === "situacao-nova";
-        const mod = ehNova ? null : modulos.find((m) => m.id === subId);
-        const ativo = estadoUI.subpassoAprender === subId;
-        const estadoMod = estadoUI.modulosStatus[subId] || "pendente";
-        const rotuloEstado =
-          estadoMod === "concluido"
-            ? "Concluído"
-            : estadoMod === "pulado"
-            ? "Pulado"
-            : "";
+  if (subpasso === "situacao-nova") {
+    renderSituacaoNovaFinal(container, simulacao, parametros, estadoUI, callbacks);
+    return;
+  }
 
+  const moduloAtual = modulos.find((m) => m.id === subpasso) || modulos[0];
+  const proximoIndex = modulos.indexOf(moduloAtual) + 1;
+  const proximoModuloId =
+    proximoIndex < modulos.length ? modulos[proximoIndex].id : "situacao-nova";
+
+  renderLicaoModulo(
+    container,
+    moduloAtual,
+    modulos.length,
+    proximoModuloId,
+    simulacao,
+    parametros,
+    estadoUI,
+    callbacks
+  );
+}
+
+// =========================================================================
+// VISÃO 1 — MAPA VISUAL DA TRILHA + PAINEL DE CONQUISTAS
+// =========================================================================
+function renderMapaTrilha(container, modulos, simulacao, estadoUI, callbacks) {
+  const progresso = estadoUI.progresso;
+  const nomeGuia = obterNomeGuia();
+
+  const todosModulosFeitos = ["iof", "cambio", "conversao", "taxa", "cotas"].every(
+    (id) => obterEstadoNo(progresso, id) === "concluido"
+  );
+  const concluidoTudo =
+    todosModulosFeitos && obterEstadoNo(progresso, "situacao-nova") === "concluido";
+
+  const falaGuia = concluidoTudo
+    ? [
+        "Você completou os 5 passos e o desafio Situação nova!",
+        "Agora vale conferir seu recibo completo ou explorar cenários em 'E se mudar?'.",
+      ]
+    : [
+        `Vamos pelo caminho! Escolha o nó disponível ou entre em qualquer etapa no seu ritmo.`,
+        `Se errar alguma atividade, não perde pontos — ${nomeGuia} explica o porquê na hora.`,
+      ];
+
+  const balaoMapa = renderBalaoGuia({
+    expressao: concluidoTudo ? "comemorando" : "feliz",
+    falas: falaGuia,
+    ocultarGuia: progresso.preferencias.ocultarGuia,
+  });
+
+  // Determina qual nó recebe aria-current="step"
+  let noAtualId =
+    ORDEM_NOS_TRILHA.find((id) => obterEstadoNo(progresso, id) === "em_andamento") ||
+    ORDEM_NOS_TRILHA.find((id) => obterEstadoNo(progresso, id) === "disponivel") ||
+    ORDEM_NOS_TRILHA[ORDEM_NOS_TRILHA.length - 1];
+
+  const itensMapa = [
+    ...modulos.map((mod) => ({
+      id: mod.id,
+      iconeTipo: mod.id,
+      marcador: String(mod.numero),
+      titulo: `Módulo ${mod.numero} de 5: ${mod.titulo}`,
+      subtitulo: mod.contaDestaque.resultado,
+      categoria: mod.categoriaMovimento,
+      acao: () => callbacks.onAbrirModulo(mod.id),
+    })),
+    {
+      id: "situacao-nova",
+      iconeTipo: "estrela",
+      marcador: "★",
+      titulo: "Nó especial: Situação nova (resolva sozinho)",
+      subtitulo: "Calcule cotas e sobra em outro cenário sem ajuda",
+      categoria: "troca",
+      acao: () => callbacks.onAbrirModulo("situacao-nova"),
+    },
+    {
+      id: "recibo",
+      iconeTipo: "trofeu",
+      marcador: "3",
+      titulo: "Fase final: Você chegou ao recibo!",
+      subtitulo: "Comprovante passo a passo, A × B e explicação própria",
+      categoria: "compra",
+      acao: () => callbacks.onIrParaRecibo(),
+    },
+    {
+      id: "projecao",
+      iconeTipo: "cotacao",
+      marcador: "4",
+      titulo: "Encerramento: E se mudar?",
+      subtitulo: "Faixas hipotéticas ao longo do tempo (inclui perdas)",
+      categoria: "margem",
+      acao: () => callbacks.onIrParaProjecao(),
+    },
+  ];
+
+  const listaNos = el(
+    "ol",
+    { className: "mapa-trilha", "aria-label": "Mapa de progresso da trilha" },
+    itensMapa.map((no, idx) => {
+      const estado = obterEstadoNo(progresso, no.id);
+      const meta = ESTADO_META[estado] || ESTADO_META.disponivel;
+      const atual = no.id === noAtualId;
+      const ladoClass = idx % 2 === 0 ? "mapa-lado-esq" : "mapa-lado-dir";
+
+      return el(
+        "li",
+        { className: `mapa-no-item ${ladoClass}` },
+        el(
+          "button",
+          {
+            type: "button",
+            className: `mapa-no-btn mapa-no-estado-${estado}`,
+            "aria-current": atual ? "step" : null,
+            dataset: { mapaNoId: no.id },
+            onClick: no.acao,
+          },
+          el(
+            "span",
+            { className: "mapa-no-circulo", "aria-hidden": "true" },
+            criarIcone(no.iconeTipo, { tamanho: 22 }),
+            el("span", { className: "mapa-no-ordem" }, no.marcador)
+          ),
+          el(
+            "span",
+            { className: "mapa-no-corpo" },
+            el("span", { className: "mapa-no-titulo" }, no.titulo),
+            el("span", { className: "sr-only" }, ", "),
+            el("span", { className: "mapa-no-sub field-hint" }, no.subtitulo),
+            el("span", { className: "sr-only" }, ", estado: ")
+          ),
+          el(
+            "span",
+            { className: `mapa-no-badge estado-badge-${estado}` },
+            criarIcone(meta.icone, { tamanho: 15 }),
+            el("span", {}, meta.rotulo)
+          )
+        )
+      );
+    })
+  );
+
+  // Painel de Conquistas (6 selos com ícone + nome + descrição)
+  const painelConquistas = el(
+    "section",
+    {
+      id: "painel-conquistas",
+      className: "conquistas-bloco",
+      "aria-labelledby": "titulo-conquistas",
+      tabindex: "-1",
+    },
+    el(
+      "div",
+      { className: "section-head", style: "margin-bottom:0.75rem;" },
+      el("h3", { id: "titulo-conquistas", style: "margin:0;" }, "Conquistas da jornada"),
+      el(
+        "span",
+        { className: "hud-chip num" },
+        `${progresso.conquistas.length} de ${CATALOGO_CONQUISTAS.length} desbloqueadas`
+      )
+    ),
+    el(
+      "ul",
+      { className: "conquistas-grid" },
+      CATALOGO_CONQUISTAS.map((selo) => {
+        const conquistado = progresso.conquistas.includes(selo.id);
         return el(
           "li",
-          {},
+          {
+            className: `conquista-card${conquistado ? " conquista-ativa" : " conquista-pendente"}`,
+          },
           el(
-            "button",
-            {
-              type: "button",
-              className: "substep-btn",
-              "aria-current": ativo ? "step" : null,
-              onClick: () => {
-                callbacks.onIrParaModulo(subId);
-              },
-            },
+            "span",
+            { className: "conquista-icone", "aria-hidden": "true" },
+            criarIcone(selo.icone, { tamanho: 22 })
+          ),
+          el(
+            "div",
+            { className: "conquista-texto" },
+            el("strong", {}, selo.nome),
+            el("p", { className: "field-hint", style: "margin:2px 0 4px;" }, selo.descricao),
             el(
               "span",
-              { className: "step-num", "aria-hidden": "true" },
-              ehNova ? "★" : String(idx + 1)
-            ),
-            el(
-              "span",
-              { className: "substep-texto" },
-              el("span", {}, ehNova ? "Situação nova" : mod.titulo),
-              rotuloEstado
-                ? el("small", { className: "substep-status" }, rotuloEstado)
-                : null
+              { className: `badge ${conquistado ? "badge-recebido" : "badge-pendente"}` },
+              criarIcone(conquistado ? "sucesso" : "pendente", { tamanho: 13 }),
+              conquistado ? "Conquistado" : "A desbloquear"
             )
           )
         );
@@ -80,248 +250,639 @@ export function renderTrilha(container, simulacao, parametros, estadoUI, callbac
     )
   );
 
-  const areaConteudo = el("div", { className: "trilha-corpo" });
+  const resumoAporteMapa = simulacao?.concluida
+    ? el(
+        "p",
+        { className: "field-hint num", style: "margin:0;" },
+        `Simulação ativa nas lições: ${formatarMoeda(simulacao.cents.aporteCents, "BRL")} no ${
+          simulacao.cenario.nome
+        } (${simulacao.cents.cotasBig.toString()} cotas, sobra ${formatarMoeda(
+          simulacao.cents.saldoRestanteUsdCents,
+          "USD"
+        )}).`
+      )
+    : null;
 
-  if (estadoUI.subpassoAprender === "situacao-nova") {
-    const desafioEl = renderSituacaoNovaFinal(
-      container,
-      simulacao,
-      parametros,
-      estadoUI,
-      callbacks
-    );
-    clearAndAppend(areaConteudo, desafioEl);
-  } else {
-    const moduloAtual =
-      modulos.find((m) => m.id === estadoUI.subpassoAprender) || modulos[0];
-    const proximoSubId = subpassos[subpassos.indexOf(moduloAtual.id) + 1];
-    const moduloEl = renderModuloUnico(
-      container,
-      moduloAtual,
-      modulos.length,
-      proximoSubId,
-      simulacao,
-      parametros,
-      estadoUI,
-      callbacks
-    );
-    clearAndAppend(areaConteudo, moduloEl);
-  }
-
-  clearAndAppend(container, navSub, areaConteudo);
+  clearAndAppend(container, balaoMapa, resumoAporteMapa, listaNos, painelConquistas);
 }
 
-function renderModuloUnico(
-  containerRaiz,
+// =========================================================================
+// VISÃO 2 — LIÇÃO CURTA EM TELAS ÚNICAS (UM CONCEITO / ATIVIDADE POR VEZ)
+// =========================================================================
+function renderLicaoModulo(
+  container,
   modulo,
   totalModulos,
-  proximoSubId,
+  proximoModuloId,
   simulacao,
   parametros,
   estadoUI,
   callbacks
 ) {
+  const atividades = modulo.atividades || [];
+  // 0: Explicação simples, 1: Aprofundamento (5 perguntas), 2..(1+N): Mini-atividades, última: Conclusão
+  const totalTelas = 2 + atividades.length + 1;
+  if (typeof estadoUI.telaModulo[modulo.id] !== "number") {
+    estadoUI.telaModulo[modulo.id] = 0;
+  }
+  let telaIdx = Math.max(0, Math.min(totalTelas - 1, estadoUI.telaModulo[modulo.id]));
+  estadoUI.telaModulo[modulo.id] = telaIdx;
+
+  const pct = Math.round(((telaIdx + 1) / totalTelas) * 100);
   const termosExplicados = new Set();
-  const statusAtual = estadoUI.modulosStatus[modulo.id] || "pendente";
-  const concluidoOuPulado = statusAtual === "concluido" || statusAtual === "pulado";
 
-  // 1. BLOCO 1 — Explicação simples (máx. 4 frases curtas com números atuais)
-  const blocoSimples = el(
-    "article",
-    { className: "modulo-bloco" },
+  const headerLicao = el(
+    "div",
+    { className: "licao-topo" },
     el(
       "div",
-      { className: "modulo-topo" },
-      el("span", { className: `mov-badge mov-${modulo.categoriaMovimento}` }, criarIcone(modulo.categoriaMovimento, { tamanho: 15 }), `Módulo ${modulo.numero} de ${totalModulos}`),
-      statusAtual === "concluido"
-        ? el("span", { className: "badge badge-recebido" }, criarIcone("recebido", { tamanho: 14 }), "Atividade concluída")
-        : statusAtual === "pulado"
-        ? el("span", { className: "badge badge-pendente" }, criarIcone("pendente", { tamanho: 14 }), "Atividade pulada")
-        : null
-    ),
-    el("h3", { id: "modulo-titulo-ativo", tabindex: "-1" }, modulo.titulo),
-    el(
-      "div",
-      { className: "explicacao-simples-lista" },
-      modulo.explicacaoSimples.map((frase) =>
-        el("p", { className: "frase-curta" }, ...renderizarTextoComGlossario(frase, termosExplicados))
-      )
-    )
-  );
-
-  // 2. BLOCO 2 — Explicação aprofundada (acordeão fechado por padrão: "Quero entender melhor")
-  const secoesAprofundamento = modulo.aprofundamentos.map((aba) =>
-    el(
-      "div",
-      { className: "aprofundamento-grupo" },
-      modulo.aprofundamentos.length > 1 ? el("h4", { style: "margin:0.5rem 0;" }, aba.titulo) : null,
-      aba.perguntas.map((p, pIdx) => {
-        const ehQ5 = pIdx === 4;
-        return el(
-          "div",
-          { className: `pergunta-card${ehQ5 ? " destaque" : ""}` },
-          el(
-            "h5",
-            { style: "margin:0 0 4px;display:flex;align-items:center;gap:6px;" },
-            criarIcone(ICONE_PERGUNTA[pIdx] || "info", { tamanho: 15 }),
-            `${pIdx + 1}. ${p.pergunta}`
-          ),
-          el("p", { style: "margin:0;" }, ...renderizarTextoComGlossario(p.resposta, termosExplicados))
-        );
-      })
-    )
-  );
-
-  const blocoAprofundado = el(
-    "details",
-    { className: "acordeao-aprofundar" },
-    el(
-      "summary",
-      {},
+      { className: "licao-topo-linha" },
+      el(
+        "button",
+        {
+          type: "button",
+          className: "btn btn-secondary btn-compacto",
+          onClick: () => callbacks.onVoltarMapa(),
+        },
+        criarIcone("voltar", { tamanho: 16 }),
+        "Voltar ao mapa"
+      ),
       el(
         "span",
-        { style: "display:inline-flex;align-items:center;gap:8px;" },
-        criarIcone("ajuda", { tamanho: 18 }),
-        "Quero entender melhor (5 perguntas)"
-      )
+        { className: `mov-badge mov-${modulo.categoriaMovimento}` },
+        criarIcone(modulo.categoriaMovimento, { tamanho: 15 }),
+        `Módulo ${modulo.numero} de ${totalModulos}`
+      ),
+      el("span", { className: "hud-chip num" }, `${estadoUI.progresso.xp} XP`)
     ),
-    el("div", { className: "acordeao-corpo" }, secoesAprofundamento)
+    el("h3", { id: "modulo-titulo-ativo", tabindex: "-1", style: "margin:0.45rem 0 0.35rem;" }, modulo.titulo),
+    el(
+      "div",
+      { className: "progresso-header" },
+      el("span", { className: "num" }, `Tela ${telaIdx + 1} de ${totalTelas}`),
+      el("span", { className: "num" }, `${pct}%`)
+    ),
+    el(
+      "div",
+      {
+        className: "progresso-trilha",
+        role: "progressbar",
+        "aria-label": `Progresso no módulo ${modulo.titulo}`,
+        "aria-valuenow": telaIdx + 1,
+        "aria-valuemin": 1,
+        "aria-valuemax": totalTelas,
+      },
+      el("div", { className: "progresso-barra", style: `width:${pct}%` })
+    )
   );
 
-  // 3. BLOCO 3 — Atividade para fixar (formato alternado + pistas em 3 níveis + pular)
-  const nivelPistaAtual = estadoUI.pistasModulo[modulo.id] || 0;
-  const pistasBox = el("div", { className: "pistas-degraus", "aria-live": "polite" });
+  function irParaTela(novoIdx) {
+    const limitado = Math.max(0, Math.min(totalTelas - 1, novoIdx));
+    estadoUI.telaModulo[modulo.id] = limitado;
 
-  function renderPistas() {
-    const degraus = [];
-    for (let n = 1; n <= (estadoUI.pistasModulo[modulo.id] || 0); n++) {
-      const pista = modulo.pistas.find((p) => p.nivel === n);
-      if (pista) {
-        degraus.push(
+    // Ao entrar na tela de conclusão, garante conclusão do módulo uma única vez
+    if (limitado === totalTelas - 1) {
+      const pistaTotal = Object.entries(estadoUI.pistasAtividade || {})
+        .filter(([k]) => k.startsWith(`${modulo.id}-`))
+        .reduce((acc, [, v]) => acc + (v || 0), 0);
+      callbacks.onConcluirModulo(modulo.id, { semPistas: pistaTotal === 0 });
+    }
+
+    renderLicaoModulo(
+      container,
+      modulo,
+      totalModulos,
+      proximoModuloId,
+      simulacao,
+      parametros,
+      estadoUI,
+      callbacks
+    );
+    document.getElementById("licao-tela-foco")?.focus({ preventScroll: false });
+  }
+
+  let corpoTela;
+  let rodapeAcao;
+
+  // -----------------------------------------------------------------------
+  // TELA 0: EXPLICAÇÃO SIMPLES + CONTA DESTACADA
+  // -----------------------------------------------------------------------
+  if (telaIdx === 0) {
+    const balaoIntro = renderBalaoGuia({
+      expressao: "neutra",
+      falas: modulo.falaGuiaIntro,
+      ocultarGuia: estadoUI.progresso.preferencias.ocultarGuia,
+      termosExplicados,
+    });
+
+    const cardConta = el(
+      "div",
+      { className: `conta-destaque-card mov-${modulo.categoriaMovimento}` },
+      el("span", { className: "field-hint" }, modulo.contaDestaque.rotulo),
+      el("p", { className: "conta-destaque-expr num" }, modulo.contaDestaque.expressao),
+      el("strong", { className: "conta-destaque-res num" }, `→ ${modulo.contaDestaque.resultado}`)
+    );
+
+    corpoTela = el(
+      "div",
+      { className: "licao-tela-card" },
+      el("h4", { id: "licao-tela-foco", tabindex: "-1" }, "1. Entendendo com seus números"),
+      balaoIntro,
+      cardConta,
+      el(
+        "div",
+        { className: "explicacao-simples-lista" },
+        modulo.explicacaoSimples.map((frase) =>
+          el("p", { className: "frase-curta" }, ...renderizarTextoComGlossario(frase, termosExplicados))
+        )
+      )
+    );
+
+    rodapeAcao = el(
+      "div",
+      { className: "licao-rodape-acao" },
+      el("div", { className: "licao-rodape-botoes" },
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-primary btn-acao-principal",
+            onClick: () => irParaTela(1),
+          },
+          "Continuar",
+          criarIcone("avancar")
+        )
+      )
+    );
+  }
+  // -----------------------------------------------------------------------
+  // TELA 1: "QUERO ENTENDER MELHOR" (ACORDEÃO 5 PERGUNTAS)
+  // -----------------------------------------------------------------------
+  else if (telaIdx === 1) {
+    const balaoPensativa = renderBalaoGuia({
+      expressao: "pensativa",
+      falas: [
+        "Quer ir mais fundo? Abra as 5 perguntas abaixo para ver o porquê de cada regra.",
+        "Se preferir praticar agora, é só tocar em Continuar.",
+      ],
+      ocultarGuia: estadoUI.progresso.preferencias.ocultarGuia,
+      compacto: true,
+    });
+
+    const acordeao = el(
+      "details",
+      { className: "acordeao-aprofundar" },
+      el(
+        "summary",
+        {},
+        el(
+          "span",
+          { style: "display:inline-flex;align-items:center;gap:8px;" },
+          criarIcone("ajuda", { tamanho: 18 }),
+          "Quero entender melhor (5 perguntas)"
+        )
+      ),
+      el(
+        "div",
+        { className: "acordeao-corpo" },
+        modulo.aprofundamentos.map((aba) =>
           el(
             "div",
-            { className: "callout callout-info", style: "margin:0;" },
-            el("div", { className: "callout-head" }, criarIcone("pista"), el("strong", {}, pista.titulo)),
-            el("p", { style: "margin:0;" }, pista.texto)
+            { className: "aprofundamento-grupo" },
+            modulo.aprofundamentos.length > 1
+              ? el("h5", { style: "margin:0.4rem 0;" }, aba.titulo)
+              : null,
+            aba.perguntas.map((p, pIdx) =>
+              el(
+                "div",
+                { className: `pergunta-card${pIdx === 4 ? " destaque" : ""}` },
+                el(
+                  "h6",
+                  { style: "margin:0 0 4px;display:flex;align-items:center;gap:6px;font-size:0.98rem;" },
+                  criarIcone(ICONE_PERGUNTA[pIdx] || "info", { tamanho: 15 }),
+                  `${pIdx + 1}. ${p.pergunta}`
+                ),
+                el(
+                  "p",
+                  { style: "margin:0;" },
+                  ...renderizarTextoComGlossario(p.resposta, termosExplicados)
+                )
+              )
+            )
           )
-        );
-      }
-    }
-    clearAndAppend(pistasBox, degraus);
+        )
+      )
+    );
+
+    corpoTela = el(
+      "div",
+      { className: "licao-tela-card" },
+      el("h4", { id: "licao-tela-foco", tabindex: "-1" }, "2. Aprofundamento opcional (por quê?)"),
+      balaoPensativa,
+      acordeao
+    );
+
+    rodapeAcao = el(
+      "div",
+      { className: "licao-rodape-acao" },
+      el(
+        "div",
+        { className: "licao-rodape-botoes" },
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-secondary",
+            onClick: () => irParaTela(0),
+          },
+          criarIcone("voltar"),
+          "Voltar"
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-primary btn-acao-principal",
+            onClick: () => irParaTela(2),
+          },
+          "Continuar para praticar",
+          criarIcone("avancar")
+        )
+      )
+    );
   }
-
-  function marcarConcluido() {
-    estadoUI.modulosStatus[modulo.id] = "concluido";
-    const btnProx = containerRaiz.querySelector("[data-btn-proximo-modulo]");
-    if (btnProx) {
-      btnProx.disabled = false;
-      btnProx.removeAttribute("aria-disabled");
-    }
-    const avisoTrava = containerRaiz.querySelector("[data-aviso-proximo]");
-    if (avisoTrava) {
-      avisoTrava.textContent = "Atividade concluída! Você já pode avançar para o próximo módulo.";
-    }
-  }
-
-  const corpoAtividade = renderAtividadeModulo(
-    modulo,
-    estadoUI,
-    marcarConcluido,
-    () => {
-      renderTrilha(containerRaiz, simulacao, parametros, estadoUI, callbacks);
-    }
-  );
-
-  renderPistas();
-
-  const btnPista = el(
-    "button",
-    {
-      type: "button",
-      className: "btn btn-secondary",
-      onClick: (e) => {
-        const atual = estadoUI.pistasModulo[modulo.id] || 0;
-        const proximo = Math.min(3, atual + 1);
-        estadoUI.pistasModulo[modulo.id] = proximo;
-        renderPistas();
-        e.currentTarget.textContent =
-          proximo >= 3 ? "Todas as 3 pistas exibidas" : `Pista ${proximo + 1} de 3`;
-      },
-    },
-    criarIcone("pista"),
-    nivelPistaAtual >= 3 ? "Todas as 3 pistas exibidas" : `Pedir pista (Nível ${nivelPistaAtual + 1} de 3)`
-  );
-
-  const btnPular = el(
-    "button",
-    {
-      type: "button",
-      className: "btn btn-tertiary",
-      onClick: () => {
-        if (estadoUI.modulosStatus[modulo.id] !== "concluido") {
-          estadoUI.modulosStatus[modulo.id] = "pulado";
-        }
-        callbacks.onIrParaModulo(proximoSubId);
-      },
-    },
-    "Pular atividade e continuar"
-  );
-
-  const btnProximo = el(
-    "button",
-    {
-      type: "button",
-      className: "btn btn-primary",
-      disabled: !concluidoOuPulado,
-      "aria-disabled": !concluidoOuPulado ? "true" : "false",
-      dataset: { btnProximoModulo: "true" },
-      onClick: () => {
-        callbacks.onIrParaModulo(proximoSubId);
-      },
-    },
-    proximoSubId === "situacao-nova"
-      ? "Próximo: Situação nova"
-      : `Próximo módulo (${modulo.numero + 1} de ${totalModulos})`,
-    criarIcone("avancar")
-  );
-
-  const blocoAtividade = el(
-    "div",
-    { className: "atividade-bloco" },
-    el("h4", { style: "margin:0 0 4px;" }, `Atividade para fixar — ${modulo.atividade.titulo}`),
-    el("p", { className: "field-hint", style: "margin:0 0 12px;" }, modulo.atividade.instrucao),
-    corpoAtividade,
-    el("div", { className: "pistas-controles" }, btnPista, btnPular, btnProximo),
-    el(
-      "p",
+  // -----------------------------------------------------------------------
+  // TELAS 2 .. (1 + N): MINI-ATIVIDADES INDIVIDUAIS
+  // -----------------------------------------------------------------------
+  else if (telaIdx < totalTelas - 1) {
+    const ativIdx = telaIdx - 2;
+    const ativ = atividades[ativIdx];
+    const resultadoTela = renderTelaMiniAtividade(
+      modulo,
+      ativ,
+      ativIdx,
+      atividades.length,
+      estadoUI,
       {
-        className: "field-hint",
-        style: "margin:0.5rem 0 0;",
-        dataset: { avisoProximo: "true" },
-        "aria-live": "polite",
-      },
-      concluidoOuPulado
-        ? "Você já pode avançar quando quiser."
-        : "Conclua a atividade acima (ou use 'Pular atividade e continuar') para avançar sem pressa."
-    ),
-    pistasBox
-  );
+        rerender: () =>
+          renderLicaoModulo(
+            container,
+            modulo,
+            totalModulos,
+            proximoModuloId,
+            simulacao,
+            parametros,
+            estadoUI,
+            callbacks
+          ),
+        onVerificar: (resultadoAvaliacao) => {
+          const st = estadoUI.estadoAtividades[ativ.id];
+          if (!resultadoAvaliacao.completo) {
+            st.erroPreenchimento = resultadoAvaliacao.avisoFalta;
+            callbacks.onRenderParcial?.();
+            renderLicaoModulo(
+              container,
+              modulo,
+              totalModulos,
+              proximoModuloId,
+              simulacao,
+              parametros,
+              estadoUI,
+              callbacks
+            );
+            document.getElementById("feedback-atividade-foco")?.focus({ preventScroll: false });
+            return;
+          }
 
-  return el("div", { className: "modulo-stack" }, blocoSimples, blocoAprofundado, blocoAtividade);
+          st.erroPreenchimento = null;
+          st.verificado = true;
+          st.acertou = resultadoAvaliacao.acertou;
+          st.detalheErro = resultadoAvaliacao.detalheErro || null;
+
+          if (resultadoAvaliacao.acertou) {
+            const pistasUsadas = estadoUI.pistasAtividade[ativ.id] || 0;
+            const resXp = callbacks.onRegistrarAcerto({
+              atividadeId: ativ.id,
+              moduloId: modulo.id,
+              pistasUsadas,
+            });
+            st.xpGanho = resXp.xpGanho;
+            st.novasConquistas = resXp.novasConquistas;
+          } else {
+            st.xpGanho = 0;
+            st.novasConquistas = [];
+            callbacks.onRegistrarErro();
+          }
+
+          renderLicaoModulo(
+            container,
+            modulo,
+            totalModulos,
+            proximoModuloId,
+            simulacao,
+            parametros,
+            estadoUI,
+            callbacks
+          );
+          document.getElementById("feedback-atividade-foco")?.focus({ preventScroll: false });
+        },
+        onPularTela: () => {
+          callbacks.onPularModuloSePendente(modulo.id);
+          irParaTela(telaIdx + 1);
+        },
+        onContinuar: () => irParaTela(telaIdx + 1),
+        onVoltarTela: () => irParaTela(telaIdx - 1),
+      }
+    );
+
+    corpoTela = resultadoTela.corpo;
+    rodapeAcao = resultadoTela.rodape;
+  }
+  // -----------------------------------------------------------------------
+  // TELA FINAL: CONCLUSÃO DO MÓDULO COM CELEBRAÇÃO
+  // -----------------------------------------------------------------------
+  else {
+    const infoConcl = estadoUI.ultimoResumoConclusao?.[modulo.id] || {
+      xpGanho: 0,
+      novasConquistas: [],
+    };
+    const balaoComemorando = renderBalaoGuia({
+      expressao: "comemorando",
+      falas: modulo.falaGuiaConclusao,
+      ocultarGuia: estadoUI.progresso.preferencias.ocultarGuia,
+      tom: "ok",
+    });
+
+    corpoTela = el(
+      "div",
+      { className: "licao-tela-card celebracao-box" },
+      el(
+        "div",
+        { className: "celebracao-topo" },
+        criarIcone("trofeu", { tamanho: 28 }),
+        el(
+          "h4",
+          { id: "licao-tela-foco", tabindex: "-1", style: "margin:0;" },
+          `Módulo ${modulo.numero} concluído!`
+        )
+      ),
+      balaoComemorando,
+      el(
+        "div",
+        { className: "callout callout-success", style: "margin:0;" },
+        el(
+          "div",
+          { className: "callout-head" },
+          criarIcone("sucesso"),
+          el(
+            "strong",
+            {},
+            infoConcl.xpGanho > 0
+              ? `Você ganhou +${infoConcl.xpGanho} XP bônus de conclusão!${textoNovasConquistas(
+                  infoConcl.novasConquistas
+                )}`
+              : "Módulo revisado com sucesso!"
+          )
+        ),
+        el(
+          "ul",
+          { style: "margin:0.4rem 0 0;padding-left:1.25rem;" },
+          modulo.resumoAprendido.map((item) => el("li", {}, item))
+        )
+      )
+    );
+
+    rodapeAcao = el(
+      "div",
+      { className: "licao-rodape-acao" },
+      el(
+        "div",
+        { className: "licao-rodape-botoes" },
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-secondary",
+            onClick: () => callbacks.onVoltarMapa(),
+          },
+          "Voltar ao mapa"
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-primary btn-acao-principal",
+            onClick: () => callbacks.onAbrirModulo(proximoModuloId),
+          },
+          proximoModuloId === "situacao-nova"
+            ? "Ir para Situação nova"
+            : `Próximo módulo (${modulo.numero + 1} de ${totalModulos})`,
+          criarIcone("avancar")
+        )
+      )
+    );
+  }
+
+  clearAndAppend(container, headerLicao, corpoTela, rodapeAcao);
 }
 
-function renderAtividadeModulo(modulo, estadoUI, marcarConcluido, rerender) {
-  const ativ = modulo.atividade;
-  const feedback = el("div", { "aria-live": "polite", style: "margin-top: 10px;" });
-
-  // 1. BANCO DE PALAVRAS (sem drag-and-drop)
-  if (ativ.tipo === "banco_palavras") {
-    if (!estadoUI.estadoAtividades[modulo.id]) {
-      estadoUI.estadoAtividades[modulo.id] = { lacunas: {}, resultado: null };
+// =========================================================================
+// RENDERIZAÇÃO INDIVIDUAL DE CADA UM DOS 6 FORMATOS + RODAPÉ DUOLINGO
+// =========================================================================
+function inicializarEstadoAtividade(estadoUI, ativ) {
+  if (!estadoUI.estadoAtividades[ativ.id]) {
+    const base = {
+      verificado: false,
+      acertou: null,
+      erroPreenchimento: null,
+      detalheErro: null,
+      xpGanho: 0,
+      novasConquistas: [],
+    };
+    if (ativ.tipo === "banco_palavras") {
+      base.lacunas = {};
+    } else if (ativ.tipo === "verdadeiro_falso") {
+      base.respostas = {};
+    } else if (ativ.tipo === "escolha_conta") {
+      base.escolhaId = null;
+    } else if (ativ.tipo === "ordenar_passos") {
+      base.ordem = [...ativ.ordemInicial];
+    } else if (ativ.tipo === "classificar_movimento") {
+      base.indice = 0;
+      base.respostas = {};
+    } else if (ativ.tipo === "digitar_resultado") {
+      base.texto = "";
     }
-    const st = estadoUI.estadoAtividades[modulo.id];
-    const lacunasIds = ativ.partes.filter((p) => typeof p === "object").map((p) => p.lacunaId);
+    estadoUI.estadoAtividades[ativ.id] = base;
+  }
+  return estadoUI.estadoAtividades[ativ.id];
+}
 
+function avaliarAtividade(ativ, st) {
+  if (ativ.tipo === "banco_palavras") {
+    const lacunasIds = ativ.partes.filter((p) => typeof p === "object").map((p) => p.lacunaId);
+    const completo = lacunasIds.every((id) => Boolean(st.lacunas[id]));
+    if (!completo) {
+      return {
+        completo: false,
+        avisoFalta: "Preencha todas as lacunas tocando nas palavras do banco.",
+      };
+    }
+    const acertou = ativ.partes
+      .filter((p) => typeof p === "object")
+      .every((p) => st.lacunas[p.lacunaId] === p.resposta);
+    return { completo: true, acertou };
+  }
+
+  if (ativ.tipo === "verdadeiro_falso") {
+    const completo = ativ.itens.every((it) => typeof st.respostas[it.id] === "boolean");
+    if (!completo) {
+      return {
+        completo: false,
+        avisoFalta: "Marque Verdadeiro ou Falso em todas as afirmações acima antes de verificar.",
+      };
+    }
+    const acertou = ativ.itens.every((it) => st.respostas[it.id] === it.correta);
+    return { completo: true, acertou };
+  }
+
+  if (ativ.tipo === "escolha_conta") {
+    if (!st.escolhaId) {
+      return {
+        completo: false,
+        avisoFalta: "Escolha uma das três opções de conta antes de verificar.",
+      };
+    }
+    const op = ativ.opcoes.find((o) => o.id === st.escolhaId);
+    return {
+      completo: true,
+      acertou: Boolean(op?.correta),
+      detalheErro: op && !op.correta ? op.explicacao : null,
+    };
+  }
+
+  if (ativ.tipo === "ordenar_passos") {
+    const acertou = ativ.passosCorretos.every((p, idx) => st.ordem[idx] === p.id);
+    return { completo: true, acertou };
+  }
+
+  if (ativ.tipo === "classificar_movimento") {
+    const itens = ativ.itens || [];
+    const faltantes = itens.filter((it) => !st.respostas[it.id]).length;
+    if (faltantes > 0) {
+      return {
+        completo: false,
+        avisoFalta: `Falta classificar ${faltantes} item(ns). Use "Próximo item" para percorrer todos antes de verificar.`,
+      };
+    }
+    const acertos = itens.filter((it) => st.respostas[it.id] === it.categoriaMovimento).length;
+    return {
+      completo: true,
+      acertou: acertos === itens.length,
+      detalheErro:
+        acertos < itens.length
+          ? `Você acertou ${acertos} de ${itens.length}. Observe a moeda e se houve taxa, margem, troca ou compra.`
+          : null,
+    };
+  }
+
+  if (ativ.tipo === "digitar_resultado") {
+    const bruto = (st.texto || "").trim();
+    if (!bruto) {
+      return {
+        completo: false,
+        avisoFalta: "Digite sua resposta no campo acima antes de verificar.",
+      };
+    }
+    if (ativ.unidade === "cotas") {
+      if (!/^\d+$/.test(bruto)) {
+        return {
+          completo: false,
+          avisoFalta: "Digite um número inteiro de cotas (ex.: 0, 18, 197).",
+        };
+      }
+      return {
+        completo: true,
+        acertou: BigInt(bruto) === ativ.respostaEsperadaInteiro,
+      };
+    }
+    const parsed = parseValorMonetario(bruto);
+    if (!parsed.ok || parsed.cents < 0n) {
+      return {
+        completo: false,
+        avisoFalta: "Digite um valor numérico válido com vírgula ou ponto (ex.: 102,00).",
+      };
+    }
+    return {
+      completo: true,
+      acertou: parsed.cents === ativ.respostaEsperadaCents,
+    };
+  }
+
+  return { completo: false, avisoFalta: "Formato de atividade não reconhecido." };
+}
+
+function limparRespostaAtividade(ativ, st) {
+  st.verificado = false;
+  st.acertou = null;
+  st.erroPreenchimento = null;
+  st.detalheErro = null;
+  if (ativ.tipo === "banco_palavras") st.lacunas = {};
+  else if (ativ.tipo === "verdadeiro_falso") st.respostas = {};
+  else if (ativ.tipo === "escolha_conta") st.escolhaId = null;
+  else if (ativ.tipo === "ordenar_passos") st.ordem = [...ativ.ordemInicial];
+  else if (ativ.tipo === "classificar_movimento") {
+    st.indice = 0;
+    st.respostas = {};
+  } else if (ativ.tipo === "digitar_resultado") {
+    st.texto = "";
+  }
+}
+
+function renderTelaMiniAtividade(modulo, ativ, ativIdx, totalAtivs, estadoUI, acoes) {
+  const st = inicializarEstadoAtividade(estadoUI, ativ);
+  const pistasUsadas = estadoUI.pistasAtividade?.[ativ.id] || 0;
+  const ocultarGuia = estadoUI.progresso.preferencias.ocultarGuia;
+
+  let expressaoGuia = "neutra";
+  let textoGuia = [`Prática ${ativIdx + 1} de ${totalAtivs}: ${ativ.instrucao}`];
+  let tomGuia = "padrao";
+
+  if (pistasUsadas > 0 && !st.verificado) {
+    expressaoGuia = "pensativa";
+    textoGuia = [
+      `Sem problema consultar pistas (Pista ${pistasUsadas} de 3 aberta abaixo).`,
+      "Leia a dica e confira seu raciocínio antes de verificar.",
+    ];
+  } else if (st.verificado && st.acertou) {
+    expressaoGuia = "feliz";
+    tomGuia = "ok";
+    textoGuia = [
+      st.xpGanho > 0 ? `Isso mesmo! Você ganhou +${st.xpGanho} XP.` : "Isso mesmo! Resposta exata.",
+      ativ.explicacaoAcerto,
+    ];
+  } else if (st.verificado && !st.acertou) {
+    expressaoGuia = "incentivando";
+    tomGuia = "warn";
+    textoGuia = [
+      "Quase! Veja o porquê na explicação abaixo.",
+      "Errar aqui não tira pontos: você pode tentar de novo ou seguir em frente.",
+    ];
+  }
+
+  const balao = renderBalaoGuia({
+    expressao: expressaoGuia,
+    falas: textoGuia,
+    ocultarGuia,
+    compacto: true,
+    tom: tomGuia,
+  });
+
+  // Conteúdo específico do formato
+  let conteudoFormato;
+
+  if (ativ.tipo === "banco_palavras") {
+    const lacunasIds = ativ.partes.filter((p) => typeof p === "object").map((p) => p.lacunaId);
     const fraseEl = el(
       "p",
       { className: "frase-lacunas" },
@@ -335,12 +896,13 @@ function renderAtividadeModulo(modulo, estadoUI, marcarConcluido, rerender) {
             className: `lacuna-btn${val ? " preenchida" : ""}`,
             "aria-label": val
               ? `Espaço preenchido com "${val}". Toque para limpar.`
-              : "Espaço vazio. Escolha uma palavra abaixo para preencher.",
+              : "Espaço vazio. Escolha uma palavra do banco abaixo.",
             onClick: () => {
               if (val) {
                 delete st.lacunas[parte.lacunaId];
-                st.resultado = null;
-                rerender();
+                st.verificado = false;
+                st.erroPreenchimento = null;
+                acoes.rerender();
               }
             },
           },
@@ -349,129 +911,43 @@ function renderAtividadeModulo(modulo, estadoUI, marcarConcluido, rerender) {
       })
     );
 
-    const palavrasUsadas = new Set(Object.values(st.lacunas));
+    const usadas = new Set(Object.values(st.lacunas));
     const bancoEl = el(
       "div",
       { className: "pistas-controles", role: "group", "aria-label": "Banco de palavras" },
-      ativ.bancoPalavras.map((palavra) => {
-        const usada = palavrasUsadas.has(palavra);
-        return el(
+      ativ.bancoPalavras.map((palavra) =>
+        el(
           "button",
           {
             type: "button",
             className: "btn btn-secondary",
-            disabled: usada,
+            disabled: usadas.has(palavra),
             onClick: () => {
               const vaga = lacunasIds.find((id) => !st.lacunas[id]);
               if (vaga) {
                 st.lacunas[vaga] = palavra;
-                st.resultado = null;
-                rerender();
+                st.verificado = false;
+                st.erroPreenchimento = null;
+                acoes.rerender();
               }
             },
           },
           palavra
-        );
-      })
-    );
-
-    if (st.resultado) {
-      clearAndAppend(
-        feedback,
-        el(
-          "div",
-          { className: `callout ${st.resultado.ok ? "callout-success" : "callout-warn"}` },
-          el(
-            "div",
-            { className: "callout-head" },
-            criarIcone(st.resultado.ok ? "sucesso" : "alerta"),
-            el("strong", {}, st.resultado.titulo)
-          ),
-          el("p", { style: "margin:0;" }, st.resultado.texto)
         )
-      );
-    }
-
-    return el(
-      "div",
-      {},
-      fraseEl,
-      bancoEl,
-      el(
-        "div",
-        { className: "pistas-controles" },
-        el(
-          "button",
-          {
-            type: "button",
-            className: "btn btn-primary",
-            onClick: () => {
-              const completo = lacunasIds.every((id) => Boolean(st.lacunas[id]));
-              if (!completo) {
-                st.resultado = {
-                  ok: false,
-                  titulo: "Preencha todos os espaços",
-                  texto: "Toque nas palavras do banco até completar as duas lacunas.",
-                };
-                rerender();
-                return;
-              }
-              const acertou = ativ.partes
-                .filter((p) => typeof p === "object")
-                .every((p) => st.lacunas[p.lacunaId] === p.resposta);
-              if (acertou) {
-                st.resultado = {
-                  ok: true,
-                  titulo: "Muito bem!",
-                  texto: ativ.explicacaoAcerto,
-                };
-                marcarConcluido();
-              } else {
-                st.resultado = {
-                  ok: false,
-                  titulo: "Quase lá — revise os espaços",
-                  texto: "Toque em um espaço preenchido para limpar e tente outra combinação.",
-                };
-              }
-              rerender();
-            },
-          },
-          "Conferir frase"
-        ),
-        el(
-          "button",
-          {
-            type: "button",
-            className: "btn btn-secondary",
-            onClick: () => {
-              st.lacunas = {};
-              st.resultado = null;
-              rerender();
-            },
-          },
-          "Tentar de novo"
-        )
-      ),
-      feedback
+      )
     );
-  }
-
-  // 2. VERDADEIRO OU FALSO
-  if (ativ.tipo === "verdadeiro_falso") {
-    if (!estadoUI.estadoAtividades[modulo.id]) {
-      estadoUI.estadoAtividades[modulo.id] = {};
-    }
-    const st = estadoUI.estadoAtividades[modulo.id];
-
-    return el(
+    conteudoFormato = el("div", {}, fraseEl, bancoEl);
+  } else if (ativ.tipo === "verdadeiro_falso") {
+    conteudoFormato = el(
       "div",
       { className: "vf-lista" },
       ativ.itens.map((item) => {
-        const escolha = st[item.id];
-        const acertou = escolha !== undefined && escolha === item.correta;
+        const escolha = st.respostas[item.id];
+        const mostrarDetalhe = st.verificado;
+        const certoItem = escolha === item.correta;
         return el(
           "div",
-          { className: "atividade-card-unico", style: "margin-bottom: 10px;" },
+          { className: "atividade-card-unico", style: "margin-bottom:10px;" },
           el("p", { style: "margin:0 0 8px;font-weight:700;" }, item.afirmacao),
           el(
             "div",
@@ -487,103 +963,53 @@ function renderAtividadeModulo(modulo, estadoUI, marcarConcluido, rerender) {
                   className: "btn btn-secondary",
                   "aria-pressed": escolha === op.val ? "true" : "false",
                   onClick: () => {
-                    st[item.id] = op.val;
-                    const todasCertas = ativ.itens.every((it) => st[it.id] === it.correta);
-                    if (todasCertas) marcarConcluido();
-                    rerender();
+                    st.respostas[item.id] = op.val;
+                    st.verificado = false;
+                    st.erroPreenchimento = null;
+                    acoes.rerender();
                   },
                 },
                 op.label
               )
             )
           ),
-          escolha !== undefined
+          mostrarDetalhe
             ? el(
-                "div",
-                {
-                  className: `callout ${acertou ? "callout-success" : "callout-warn"}`,
-                  role: "status",
-                  "aria-live": "polite",
-                },
-                el(
-                  "div",
-                  { className: "callout-head" },
-                  criarIcone(acertou ? "sucesso" : "alerta"),
-                  el("strong", {}, acertou ? "Acertou!" : "Atenção:")
-                ),
-                el("p", { style: "margin:0;" }, item.explicacao)
+                "p",
+                { className: "field-hint", style: "margin:8px 0 0;" },
+                `${certoItem ? "✓ " : "✕ "}${item.explicacao}`
               )
             : null
         );
       })
     );
-  }
-
-  // 3. ESCOLHER A CONTA CERTA ENTRE 3 OPÇÕES
-  if (ativ.tipo === "escolha_conta") {
-    if (!estadoUI.estadoAtividades[modulo.id]) {
-      estadoUI.estadoAtividades[modulo.id] = { escolhaId: null };
-    }
-    const st = estadoUI.estadoAtividades[modulo.id];
-    const opcaoMarcada = ativ.opcoes.find((o) => o.id === st.escolhaId);
-
-    return el(
+  } else if (ativ.tipo === "escolha_conta") {
+    conteudoFormato = el(
       "div",
-      {},
-      el(
-        "div",
-        { className: "pistas-degraus", role: "radiogroup", "aria-label": ativ.instrucao },
-        ativ.opcoes.map((op) =>
-          el(
-            "button",
-            {
-              type: "button",
-              role: "radio",
-              className: "opcao-mov-btn mov-troca",
-              "aria-checked": st.escolhaId === op.id ? "true" : "false",
-              onClick: () => {
-                st.escolhaId = op.id;
-                if (op.correta) marcarConcluido();
-                rerender();
-              },
+      { className: "pistas-degraus", role: "radiogroup", "aria-label": ativ.instrucao },
+      ativ.opcoes.map((op) =>
+        el(
+          "button",
+          {
+            type: "button",
+            role: "radio",
+            className: "opcao-mov-btn mov-troca",
+            "aria-checked": st.escolhaId === op.id ? "true" : "false",
+            onClick: () => {
+              st.escolhaId = op.id;
+              st.verificado = false;
+              st.erroPreenchimento = null;
+              acoes.rerender();
             },
-            criarIcone("troca", { tamanho: 16 }),
-            el("span", { className: "num" }, op.texto)
-          )
+          },
+          criarIcone("troca", { tamanho: 16 }),
+          el("span", { className: "num" }, op.texto)
         )
-      ),
-      opcaoMarcada
-        ? el(
-            "div",
-            {
-              className: `callout ${opcaoMarcada.correta ? "callout-success" : "callout-warn"}`,
-              role: "status",
-              "aria-live": "polite",
-            },
-            el(
-              "div",
-              { className: "callout-head" },
-              criarIcone(opcaoMarcada.correta ? "sucesso" : "alerta"),
-              el("strong", {}, opcaoMarcada.correta ? "Conta exata!" : "Veja o motivo:")
-            ),
-            el("p", { style: "margin:0;" }, opcaoMarcada.explicacao)
-          )
-        : null
+      )
     );
-  }
-
-  // 4. ORDENAR PASSOS COM BOTÕES SUBIR / DESCER (sem drag-and-drop)
-  if (ativ.tipo === "ordenar_passos") {
-    if (!estadoUI.estadoAtividades[modulo.id]) {
-      estadoUI.estadoAtividades[modulo.id] = {
-        ordem: [...ativ.ordemInicial],
-        resultado: null,
-      };
-    }
-    const st = estadoUI.estadoAtividades[modulo.id];
+  } else if (ativ.tipo === "ordenar_passos") {
     const porId = Object.fromEntries(ativ.passosCorretos.map((p) => [p.id, p]));
-
-    const listaPassos = el(
+    conteudoFormato = el(
       "ol",
       { className: "ordenar-lista" },
       st.ordem.map((idPasso, idx) => {
@@ -606,8 +1032,9 @@ function renderAtividadeModulo(modulo, estadoUI, marcarConcluido, rerender) {
                   const copia = [...st.ordem];
                   [copia[idx - 1], copia[idx]] = [copia[idx], copia[idx - 1]];
                   st.ordem = copia;
-                  st.resultado = null;
-                  rerender();
+                  st.verificado = false;
+                  st.erroPreenchimento = null;
+                  acoes.rerender();
                 },
               },
               criarIcone("seta_cima", { tamanho: 15 }),
@@ -624,8 +1051,9 @@ function renderAtividadeModulo(modulo, estadoUI, marcarConcluido, rerender) {
                   const copia = [...st.ordem];
                   [copia[idx + 1], copia[idx]] = [copia[idx], copia[idx + 1]];
                   st.ordem = copia;
-                  st.resultado = null;
-                  rerender();
+                  st.verificado = false;
+                  st.erroPreenchimento = null;
+                  acoes.rerender();
                 },
               },
               criarIcone("seta_baixo", { tamanho: 15 }),
@@ -635,247 +1063,328 @@ function renderAtividadeModulo(modulo, estadoUI, marcarConcluido, rerender) {
         );
       })
     );
+  } else if (ativ.tipo === "classificar_movimento") {
+    const itens = ativ.itens || [];
+    const idx = Math.min(st.indice || 0, Math.max(0, itens.length - 1));
+    const item = itens[idx];
+    const respondidos = itens.filter((it) => Boolean(st.respostas[it.id])).length;
 
-    if (st.resultado) {
-      clearAndAppend(
-        feedback,
+    if (!item) {
+      conteudoFormato = el("p", {}, "Simule um aporte válido na Parte 1 para classificar.");
+    } else {
+      const escolha = st.respostas[item.id];
+      conteudoFormato = el(
+        "div",
+        {},
         el(
           "div",
-          { className: `callout ${st.resultado.ok ? "callout-success" : "callout-warn"}` },
+          { className: "legenda-movimentos", "aria-label": "5 categorias de movimento" },
+          CATEGORIAS_MOVIMENTO.map((cat) =>
+            el(
+              "span",
+              { className: `mov-badge mov-${cat.id}` },
+              criarIcone(cat.id, { tamanho: 14 }),
+              cat.rotulo
+            )
+          )
+        ),
+        el(
+          "p",
+          { className: "field-hint num", style: "margin:0.4rem 0;" },
+          `Item ${idx + 1} de ${itens.length} · ${respondidos} de ${itens.length} classificados`
+        ),
+        el(
+          "div",
+          { className: "atividade-card-unico" },
+          el("strong", {}, `${item.rotulo} (${item.valorFormatado})`),
+          el("p", { className: "field-hint num", style: "margin:4px 0 0;" }, `Conta: ${item.conta}`),
           el(
             "div",
-            { className: "callout-head" },
-            criarIcone(st.resultado.ok ? "sucesso" : "alerta"),
-            el("strong", {}, st.resultado.titulo)
+            { className: "opcoes-grid", role: "radiogroup", "aria-label": `Classificar ${item.rotulo}` },
+            CATEGORIAS_MOVIMENTO.map((cat) =>
+              el(
+                "button",
+                {
+                  type: "button",
+                  role: "radio",
+                  className: `opcao-mov-btn mov-${cat.id}`,
+                  "aria-checked": escolha === cat.id ? "true" : "false",
+                  onClick: () => {
+                    st.respostas[item.id] = cat.id;
+                    st.verificado = false;
+                    st.erroPreenchimento = null;
+                    acoes.rerender();
+                  },
+                },
+                criarIcone(cat.id, { tamanho: 16 }),
+                cat.rotulo
+              )
+            )
+          )
+        ),
+        el(
+          "div",
+          { className: "pistas-controles" },
+          el(
+            "button",
+            {
+              type: "button",
+              className: "btn btn-secondary",
+              disabled: idx === 0,
+              onClick: () => {
+                st.indice = Math.max(0, idx - 1);
+                acoes.rerender();
+              },
+            },
+            criarIcone("voltar"),
+            "Item anterior"
           ),
-          el("p", { style: "margin:0;" }, st.resultado.texto)
+          el(
+            "button",
+            {
+              type: "button",
+              className: "btn btn-secondary",
+              disabled: idx >= itens.length - 1,
+              onClick: () => {
+                st.indice = Math.min(itens.length - 1, idx + 1);
+                acoes.rerender();
+              },
+            },
+            "Próximo item",
+            criarIcone("avancar")
+          )
         )
       );
     }
-
-    return el(
+  } else if (ativ.tipo === "digitar_resultado") {
+    const inputId = `input-${ativ.id}`;
+    conteudoFormato = el(
       "div",
-      {},
-      listaPassos,
+      { className: "atividade-card-unico" },
       el(
         "div",
-        { className: "pistas-controles" },
+        { className: "conta-destaque-card mov-troca", style: "margin-bottom:0.75rem;" },
+        el("span", { className: "field-hint" }, "Conta guiada"),
+        el("p", { className: "conta-destaque-expr num" }, ativ.contaGuiada)
+      ),
+      el(
+        "div",
+        { className: "field" },
+        el("label", { for: inputId }, ativ.rotuloCampo),
+        el("input", {
+          id: inputId,
+          type: "text",
+          inputmode: ativ.unidade === "cotas" ? "numeric" : "decimal",
+          autocomplete: "off",
+          placeholder: ativ.placeholder,
+          value: st.texto || "",
+          onInput: (e) => {
+            // Não chama rerender durante digitação para manter foco e teclado virtual intactos
+            st.texto = e.target.value;
+            st.verificado = false;
+            st.erroPreenchimento = null;
+          },
+          onKeydown: (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              acoes.onVerificar(avaliarAtividade(ativ, st));
+            }
+          },
+        })
+      )
+    );
+  }
+
+  // Degraus de pistas (1 a 3)
+  const degraus = [];
+  for (let n = 1; n <= pistasUsadas; n++) {
+    const pista = modulo.pistas.find((p) => p.nivel === n);
+    if (pista) {
+      degraus.push(
+        el(
+          "div",
+          { className: "callout callout-info", style: "margin:0;" },
+          el("div", { className: "callout-head" }, criarIcone("pista"), el("strong", {}, pista.titulo)),
+          el("p", { style: "margin:0;" }, pista.texto)
+        )
+      );
+    }
+  }
+
+  const apoios = el(
+    "div",
+    { className: "pistas-controles" },
+    el(
+      "button",
+      {
+        type: "button",
+        className: "btn btn-secondary",
+        onClick: () => {
+          estadoUI.pistasAtividade[ativ.id] = Math.min(3, pistasUsadas + 1);
+          estadoUI.pistasModulo[modulo.id] = Math.max(
+            estadoUI.pistasModulo[modulo.id] || 0,
+            estadoUI.pistasAtividade[ativ.id]
+          );
+          acoes.rerender();
+        },
+      },
+      criarIcone("pista"),
+      pistasUsadas >= 3 ? "Todas as 3 pistas abertas" : `Pedir pista (Pista ${pistasUsadas + 1} de 3)`
+    ),
+    el(
+      "button",
+      {
+        type: "button",
+        className: "btn btn-tertiary",
+        onClick: () => acoes.onPularTela(),
+      },
+      criarIcone("pular", { tamanho: 15 }),
+      "Pular por enquanto"
+    )
+  );
+
+  const corpo = el(
+    "div",
+    { className: "licao-tela-card" },
+    el(
+      "span",
+      { className: "field-hint num" },
+      `Prática ${ativIdx + 1} de ${totalAtivs}`
+    ),
+    el("h4", { id: "licao-tela-foco", tabindex: "-1", style: "margin:0.2rem 0 0.5rem;" }, ativ.titulo),
+    balao,
+    conteudoFormato,
+    apoios,
+    degraus.length ? el("div", { className: "pistas-degraus", "aria-live": "polite" }, degraus) : null
+  );
+
+  // Rodapé de ação estilo Duolingo: faixa de feedback + botões grandes
+  let faixaFeedback = null;
+  if (st.erroPreenchimento) {
+    faixaFeedback = el(
+      "div",
+      {
+        id: "feedback-atividade-foco",
+        tabindex: "-1",
+        className: "feedback-faixa feedback-aviso",
+        role: "status",
+        "aria-live": "polite",
+      },
+      el("div", { className: "callout-head" }, criarIcone("info"), el("strong", {}, st.erroPreenchimento))
+    );
+  } else if (st.verificado && st.acertou) {
+    faixaFeedback = el(
+      "div",
+      {
+        id: "feedback-atividade-foco",
+        tabindex: "-1",
+        className: "feedback-faixa feedback-ok",
+        role: "status",
+        "aria-live": "polite",
+      },
+      el(
+        "div",
+        { className: "callout-head" },
+        criarIcone("sucesso"),
+        el(
+          "strong",
+          {},
+          st.xpGanho > 0
+            ? `Isso mesmo! +${st.xpGanho} XP${textoNovasConquistas(st.novasConquistas)}`
+            : "Isso mesmo!"
+        )
+      ),
+      el("p", { style: "margin:0;" }, ativ.explicacaoAcerto)
+    );
+  } else if (st.verificado && !st.acertou) {
+    faixaFeedback = el(
+      "div",
+      {
+        id: "feedback-atividade-foco",
+        tabindex: "-1",
+        className: "feedback-faixa feedback-warn",
+        role: "status",
+        "aria-live": "polite",
+      },
+      el("div", { className: "callout-head" }, criarIcone("alerta"), el("strong", {}, "Quase! Veja por quê…")),
+      el("p", { style: "margin:0;" }, st.detalheErro || ativ.explicacaoErro)
+    );
+  }
+
+  const botoesRodape = !st.verificado
+    ? [
         el(
           "button",
           {
             type: "button",
-            className: "btn btn-primary",
-            onClick: () => {
-              const correta = ativ.passosCorretos.every((p, i) => st.ordem[i] === p.id);
-              if (correta) {
-                st.resultado = {
-                  ok: true,
-                  titulo: "Ordem exata!",
-                  texto: "Você colocou todas as etapas na sequência real: IOF em reais, câmbio efetivo, conversão para dólar e taxa fixa em dólar.",
-                };
-                marcarConcluido();
-              } else {
-                st.resultado = {
-                  ok: false,
-                  titulo: "Ordem ainda diferente",
-                  texto: "Lembre-se: primeiro acontecem os cálculos em reais, depois o dinheiro vira dólar e só então sai a taxa fixa.",
-                };
-              }
-              rerender();
-            },
+            className: "btn btn-secondary",
+            onClick: () => acoes.onVoltarTela(),
           },
-          "Conferir ordem"
+          criarIcone("voltar"),
+          "Voltar"
         ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-primary btn-acao-principal",
+            onClick: () => acoes.onVerificar(avaliarAtividade(ativ, st)),
+          },
+          "Verificar"
+        ),
+      ]
+    : st.acertou
+    ? [
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-primary btn-acao-principal",
+            onClick: () => acoes.onContinuar(),
+          },
+          "Continuar",
+          criarIcone("avancar")
+        ),
+      ]
+    : [
         el(
           "button",
           {
             type: "button",
             className: "btn btn-secondary",
             onClick: () => {
-              st.ordem = [...ativ.ordemInicial];
-              st.resultado = null;
-              rerender();
+              limparRespostaAtividade(ativ, st);
+              acoes.rerender();
             },
           },
           "Tentar de novo"
-        )
-      ),
-      feedback
-    );
-  }
-
-  // 5. CLASSIFICAR MOVIMENTO ("Onde você acha que seu dinheiro mudou?")
-  const itens = ativ.itens || [];
-  if (!estadoUI.estadoAtividades[modulo.id]) {
-    estadoUI.estadoAtividades[modulo.id] = { indice: 0, respostas: {}, concluiu: false };
-  }
-  const st = estadoUI.estadoAtividades[modulo.id];
-  if (!itens.length) {
-    return el("p", {}, "Simule um aporte válido na Parte 1 para classificar os movimentos.");
-  }
-
-  const legenda = el(
-    "div",
-    { className: "legenda-movimentos", "aria-label": "5 categorias de movimento" },
-    CATEGORIAS_MOVIMENTO.map((cat) =>
-      el("span", { className: `mov-badge mov-${cat.id}` }, criarIcone(cat.id, { tamanho: 14 }), cat.rotulo)
-    )
-  );
-
-  if (st.concluiu) {
-    const acertos = itens.filter((it) => st.respostas[it.id] === it.categoriaMovimento).length;
-    return el(
-      "div",
-      {},
-      legenda,
-      el(
-        "div",
-        { className: `callout ${acertos === itens.length ? "callout-success" : "callout-info"}`, role: "status", "aria-live": "polite" },
-        el("div", { className: "callout-head" }, criarIcone(acertos === itens.length ? "sucesso" : "info"), el("strong", {}, `Você acertou ${acertos} de ${itens.length} movimentos!`)),
+        ),
         el(
-          "ul",
-          { style: "margin: 0.4rem 0 0; padding-left: 1.25rem;" },
-          itens.map((it) => {
-            const cat = CATEGORIAS_MOVIMENTO.find((c) => c.id === it.categoriaMovimento);
-            return el(
-              "li",
-              {},
-              el("strong", {}, `${it.rotulo} (${it.valorFormatado}): `),
-              `${cat.rotulo}. ${it.explicacaoCurta}`
-            );
-          })
-        )
-      ),
-      el(
-        "button",
-        {
-          type: "button",
-          className: "btn btn-secondary",
-          onClick: () => {
-            st.indice = 0;
-            st.respostas = {};
-            st.concluiu = false;
-            rerender();
+          "button",
+          {
+            type: "button",
+            className: "btn btn-primary btn-acao-principal",
+            onClick: () => acoes.onContinuar(),
           },
-        },
-        "Tentar de novo"
-      )
-    );
-  }
+          "Continuar mesmo assim",
+          criarIcone("avancar")
+        ),
+      ];
 
-  const idx = Math.min(st.indice, itens.length - 1);
-  const item = itens[idx];
-  const escolha = st.respostas[item.id];
-  const pct = Math.round(((idx + 1) / itens.length) * 100);
-  const catCorreta = CATEGORIAS_MOVIMENTO.find((c) => c.id === item.categoriaMovimento);
-  const acertouAtual = escolha && escolha === item.categoriaMovimento;
-
-  return el(
+  const rodape = el(
     "div",
-    {},
-    legenda,
-    el(
-      "div",
-      { className: "progresso-header" },
-      el("span", {}, `Movimento ${idx + 1} de ${itens.length}`),
-      el("span", { className: "num" }, `${pct}%`)
-    ),
-    el(
-      "div",
-      {
-        className: "progresso-trilha",
-        role: "progressbar",
-        "aria-label": "Progresso na classificação dos movimentos do recibo",
-        "aria-valuenow": idx + 1,
-        "aria-valuemin": 1,
-        "aria-valuemax": itens.length,
-      },
-      el("div", { className: "progresso-barra", style: `width:${pct}%` })
-    ),
-    el(
-      "div",
-      { className: "atividade-card-unico" },
-      el("strong", {}, `${item.rotulo} (${item.valorFormatado})`),
-      el("p", { className: "field-hint num", style: "margin:4px 0 0;" }, `Conta: ${item.conta}`),
-      el(
-        "div",
-        { className: "opcoes-grid", role: "radiogroup", "aria-label": `Classificar ${item.rotulo}` },
-        CATEGORIAS_MOVIMENTO.map((cat) =>
-          el(
-            "button",
-            {
-              type: "button",
-              role: "radio",
-              className: `opcao-mov-btn mov-${cat.id}`,
-              "aria-checked": escolha === cat.id ? "true" : "false",
-              onClick: () => {
-                st.respostas[item.id] = cat.id;
-                rerender();
-              },
-            },
-            criarIcone(cat.id, { tamanho: 16 }),
-            cat.rotulo
-          )
-        )
-      ),
-      escolha
-        ? el(
-            "div",
-            {
-              className: `callout ${acertouAtual ? "callout-success" : "callout-warn"}`,
-              role: "status",
-              "aria-live": "polite",
-            },
-            el(
-              "div",
-              { className: "callout-head" },
-              criarIcone(acertouAtual ? "sucesso" : "alerta"),
-              el("strong", {}, acertouAtual ? `Certo! É ${catCorreta.rotulo}.` : "Tente olhar a moeda e a etapa.")
-            ),
-            el("p", { style: "margin:0;" }, acertouAtual ? item.explicacaoCurta : "Consulte as pistas abaixo se precisar de ajuda.")
-          )
-        : null
-    ),
-    el(
-      "div",
-      { className: "pistas-controles" },
-      idx > 0
-        ? el(
-            "button",
-            {
-              type: "button",
-              className: "btn btn-secondary",
-              onClick: () => {
-                st.indice -= 1;
-                rerender();
-              },
-            },
-            criarIcone("voltar"),
-            "Anterior"
-          )
-        : null,
-      el(
-        "button",
-        {
-          type: "button",
-          className: "btn btn-secondary",
-          onClick: () => {
-            if (idx + 1 < itens.length) {
-              st.indice += 1;
-            } else {
-              st.concluiu = true;
-              marcarConcluido();
-            }
-            rerender();
-          },
-        },
-        idx + 1 < itens.length ? "Próximo movimento" : "Finalizar classificação"
-      )
-    )
+    { className: "licao-rodape-acao" },
+    faixaFeedback,
+    el("div", { className: "licao-rodape-botoes" }, botoesRodape)
   );
+
+  return { corpo, rodape };
 }
 
-function renderSituacaoNovaFinal(containerRaiz, simulacao, parametros, estadoUI, callbacks) {
+// =========================================================================
+// VISÃO 3 — NÓ ESPECIAL: SITUAÇÃO NOVA (TESTE CENTRAL DO EDITAL)
+// =========================================================================
+function renderSituacaoNovaFinal(container, simulacao, parametros, estadoUI, callbacks) {
   const catalogo = parametros.situacoesNovas || [];
   const alternativas = catalogo.filter(
     (d) =>
@@ -895,6 +1404,64 @@ function renderSituacaoNovaFinal(containerRaiz, simulacao, parametros, estadoUI,
   }
 
   const gabarito = simularAporte(desafio.aporteBrl, desafio.cenarioId, parametros);
+  const r = estadoUI.resultadoSituacaoNova;
+  const expGuia = r?.acertou
+    ? "comemorando"
+    : estadoUI.nivelPistaNova > 0 && !r
+    ? "pensativa"
+    : "incentivando";
+  const falaGuia = r?.acertou
+    ? [
+        "Você resolveu uma situação nova! Esse é o objetivo principal de toda a trilha.",
+        "Se quiser, teste outro cenário abaixo ou avance para conferir seu recibo.",
+      ]
+    : r && !r.acertou
+    ? [
+        "Quase! Veja a memória de cálculo completa para conferir onde a conta desviou.",
+        "Você pode ajustar seus números e tentar de novo sem perder XP.",
+      ]
+    : [
+        "Chegou a hora de resolver uma situação nova sozinho, com outro aporte e cenário!",
+        "Use a ordem das 5 etapas (IOF, câmbio efetivo, conversão, taxa fixa e cotas inteiras).",
+      ];
+
+  const balao = renderBalaoGuia({
+    expressao: expGuia,
+    falas: falaGuia,
+    ocultarGuia: estadoUI.progresso.preferencias.ocultarGuia,
+    tom: r ? (r.acertou ? "ok" : "warn") : "padrao",
+  });
+
+  const topo = el(
+    "div",
+    { className: "licao-topo" },
+    el(
+      "div",
+      { className: "licao-topo-linha" },
+      el(
+        "button",
+        {
+          type: "button",
+          className: "btn btn-secondary btn-compacto",
+          onClick: () => callbacks.onVoltarMapa(),
+        },
+        criarIcone("voltar", { tamanho: 16 }),
+        "Voltar ao mapa"
+      ),
+      el(
+        "span",
+        { className: "mov-badge mov-troca" },
+        criarIcone("estrela", { tamanho: 15 }),
+        "Nó especial · Situação nova"
+      ),
+      el("span", { className: "hud-chip num" }, `${estadoUI.progresso.xp} XP`)
+    ),
+    el(
+      "h3",
+      { id: "modulo-titulo-ativo", tabindex: "-1", style: "margin:0.45rem 0 0.2rem;" },
+      "Desafio final — Resolva uma situação nova sozinho"
+    )
+  );
 
   const inputCotas = el("input", {
     id: "nova-cotas-input",
@@ -903,6 +1470,9 @@ function renderSituacaoNovaFinal(containerRaiz, simulacao, parametros, estadoUI,
     step: "1",
     inputmode: "numeric",
     value: estadoUI.tentativaNovaCotas,
+    onInput: (e) => {
+      estadoUI.tentativaNovaCotas = e.target.value;
+    },
   });
 
   const inputSobra = el("input", {
@@ -911,10 +1481,10 @@ function renderSituacaoNovaFinal(containerRaiz, simulacao, parametros, estadoUI,
     inputmode: "decimal",
     placeholder: "Valor em dólares (vírgula ou ponto)",
     value: estadoUI.tentativaNovaSobra,
+    onInput: (e) => {
+      estadoUI.tentativaNovaSobra = e.target.value;
+    },
   });
-
-  const feedbackNova = el("div", { "aria-live": "polite" });
-  const pistasBox = el("div", { className: "pistas-degraus", "aria-live": "polite" });
 
   function renderMemoria() {
     return el(
@@ -923,28 +1493,10 @@ function renderSituacaoNovaFinal(containerRaiz, simulacao, parametros, estadoUI,
       el("strong", {}, "Memória de cálculo deste desafio:"),
       el(
         "ol",
-        { className: "num", style: "margin: 0.4rem 0 0; padding-left: 1.25rem;" },
+        { className: "num", style: "margin:0.4rem 0 0;padding-left:1.25rem;" },
         gabarito.linhasRecibo
           .filter((l) => l.id !== "entrada")
           .map((l) => el("li", {}, `${l.rotulo}: ${l.conta}`))
-      )
-    );
-  }
-
-  if (estadoUI.resultadoSituacaoNova) {
-    const r = estadoUI.resultadoSituacaoNova;
-    clearAndAppend(
-      feedbackNova,
-      el(
-        "div",
-        {
-          id: "feedback-nova-foco",
-          tabindex: "-1",
-          className: `callout ${r.acertou ? "callout-success" : "callout-warn"}`,
-        },
-        el("div", { className: "callout-head" }, criarIcone(r.acertou ? "sucesso" : "alerta"), el("strong", {}, r.titulo)),
-        el("p", { style: "margin:0;" }, r.texto),
-        r.mostrarMemoria ? renderMemoria() : null
       )
     );
   }
@@ -961,17 +1513,17 @@ function renderSituacaoNovaFinal(containerRaiz, simulacao, parametros, estadoUI,
       )
     );
   }
-  clearAndAppend(pistasBox, degraus);
 
-  return el(
+  const formId = "form-situacao-nova";
+  const corpo = el(
     "div",
-    { className: "atividade-bloco" },
-    el("h3", { id: "modulo-titulo-ativo", tabindex: "-1" }, "Desafio final da Parte 2 — Resolva uma situação nova sozinho"),
+    { className: "licao-tela-card" },
+    balao,
     el(
       "p",
-      {},
+      { className: "num" },
       el("strong", {}, `${desafio.titulo}: `),
-      `Use as regras da tabela v${parametros.versaoTabela}: IOF de ${formatarPercentual(
+      `Regras da tabela v${parametros.versaoTabela}: IOF de ${formatarPercentual(
         parametros.regras.iofSimuladoPercentual
       )} em reais, câmbio efetivo de ${formatarMoeda(
         gabarito.cotacaoEfetivaBrl,
@@ -984,18 +1536,21 @@ function renderSituacaoNovaFinal(containerRaiz, simulacao, parametros, estadoUI,
     el(
       "form",
       {
+        id: formId,
         className: "simulador-form",
         novalidate: true,
         onSubmit: (e) => {
           e.preventDefault();
-          estadoUI.tentativaNovaCotas = inputCotas.value.trim();
-          estadoUI.tentativaNovaSobra = inputSobra.value.trim();
+          const cTxt = (inputCotas.value || "").trim();
+          const sTxt = (inputSobra.value || "").trim();
+          estadoUI.tentativaNovaCotas = cTxt;
+          estadoUI.tentativaNovaSobra = sTxt;
 
-          const cotasDigitadas = Number(estadoUI.tentativaNovaCotas);
-          const sobraParsed = parseValorMonetario(estadoUI.tentativaNovaSobra || "0");
+          const cotasDigitadas = Number(cTxt);
+          const sobraParsed = parseValorMonetario(sTxt || "0");
 
           if (
-            !estadoUI.tentativaNovaCotas ||
+            !cTxt ||
             !Number.isInteger(cotasDigitadas) ||
             cotasDigitadas < 0 ||
             !sobraParsed.ok ||
@@ -1007,7 +1562,7 @@ function renderSituacaoNovaFinal(containerRaiz, simulacao, parametros, estadoUI,
               titulo: "Preencha números válidos",
               texto: "Informe uma quantidade inteira de cotas e a sobra em dólares.",
             };
-            renderTrilha(containerRaiz, simulacao, parametros, estadoUI, callbacks);
+            renderSituacaoNovaFinal(container, simulacao, parametros, estadoUI, callbacks);
             document.getElementById("feedback-nova-foco")?.focus();
             return;
           }
@@ -1016,91 +1571,171 @@ function renderSituacaoNovaFinal(containerRaiz, simulacao, parametros, estadoUI,
           const acertouSobra = sobraParsed.cents === gabarito.cents.saldoRestanteUsdCents;
 
           if (acertouCotas && acertouSobra) {
-            estadoUI.modulosStatus["situacao-nova"] = "concluido";
+            const resXp = callbacks.onRegistrarAcerto({
+              atividadeId: `nova-${desafio.id}`,
+              moduloId: "situacao-nova",
+              pistasUsadas: estadoUI.nivelPistaNova,
+            });
+            const resConcl = callbacks.onConcluirModulo("situacao-nova", {
+              semPistas: estadoUI.nivelPistaNova === 0,
+            });
+            const xpTotal = (resXp?.xpGanho || 0) + (resConcl?.xpGanho || 0);
+            const selos = [
+              ...(resXp?.novasConquistas || []),
+              ...(resConcl?.novasConquistas || []),
+            ];
+
             estadoUI.resultadoSituacaoNova = {
               acertou: true,
               mostrarMemoria: true,
               titulo:
                 estadoUI.nivelPistaNova > 0
-                  ? `Você acertou após consultar pistas (nível ${estadoUI.nivelPistaNova})!`
-                  : "Você acertou sem ajuda nesta tentativa!",
-              texto: `Resultado exato: ${gabarito.cotas} cotas inteiras e ${formatarMoeda(
+                  ? `Isso mesmo! Você resolveu usando pistas (nível ${estadoUI.nivelPistaNova}).`
+                  : "Isso mesmo! Você resolveu sozinho sem pistas!",
+              texto: `${xpTotal > 0 ? `+${xpTotal} XP! ` : ""}Resultado exato: ${
+                gabarito.cotas
+              } cotas inteiras e ${formatarMoeda(
                 gabarito.saldoRestanteUsd,
                 "USD"
-              )} de sobra no ${gabarito.cenario.nome}.`,
+              )} de sobra.${textoNovasConquistas(selos)}`,
             };
           } else {
+            callbacks.onRegistrarErro();
             estadoUI.resultadoSituacaoNova = {
               acertou: false,
               mostrarMemoria: true,
-              titulo: "Confira a memória de cálculo abaixo",
+              titulo: "Quase! Veja a memória de cálculo abaixo",
               texto: `${
                 acertouCotas
                   ? "As cotas estão certas, mas a sobra ficou diferente."
                   : acertouSobra
                   ? "A sobra está certa, mas as cotas ficaram diferentes."
                   : "Cotas e sobra ficaram diferentes da tabela."
-              } Veja o passo a passo abaixo ou tente outro valor.`,
+              } Confira as contas ou tente outro valor.`,
             };
           }
-          renderTrilha(containerRaiz, simulacao, parametros, estadoUI, callbacks);
+          renderSituacaoNovaFinal(container, simulacao, parametros, estadoUI, callbacks);
           document.getElementById("feedback-nova-foco")?.focus();
         },
       },
       el(
         "div",
         { className: "form-grid" },
-        el("div", { className: "field" }, el("label", { for: "nova-cotas-input" }, "Quantas cotas inteiras?"), inputCotas),
-        el("div", { className: "field" }, el("label", { for: "nova-sobra-input" }, "Quanto sobra em dólar (USD)?"), inputSobra)
-      ),
-      el(
-        "div",
-        { className: "pistas-controles" },
-        el("button", { type: "submit", className: "btn btn-primary" }, "Conferir minha resposta"),
         el(
-          "button",
-          {
-            type: "button",
-            className: "btn btn-secondary",
-            onClick: () => {
-              estadoUI.nivelPistaNova = Math.min(3, estadoUI.nivelPistaNova + 1);
-              renderTrilha(containerRaiz, simulacao, parametros, estadoUI, callbacks);
-            },
-          },
-          criarIcone("pista"),
-          estadoUI.nivelPistaNova >= 3
-            ? "Todas as 3 pistas exibidas"
-            : `Pedir pista (Nível ${estadoUI.nivelPistaNova + 1} de 3)`
+          "div",
+          { className: "field" },
+          el("label", { for: "nova-cotas-input" }, "Quantas cotas inteiras?"),
+          inputCotas
         ),
         el(
-          "button",
-          {
-            type: "button",
-            className: "btn btn-secondary",
-            onClick: () => {
-              estadoUI.indiceSituacaoNova = (estadoUI.indiceSituacaoNova + 1) % desafios.length;
-              estadoUI.tentativaNovaCotas = "";
-              estadoUI.tentativaNovaSobra = "";
-              estadoUI.nivelPistaNova = 0;
-              estadoUI.resultadoSituacaoNova = null;
-              renderTrilha(containerRaiz, simulacao, parametros, estadoUI, callbacks);
-            },
-          },
-          "Tentar outro valor/cenário"
-        ),
-        el(
-          "button",
-          {
-            type: "button",
-            className: "btn btn-tertiary",
-            onClick: () => callbacks.onIrParaRecibo(),
-          },
-          "Ir para o Recibo",
-          criarIcone("avancar")
+          "div",
+          { className: "field" },
+          el("label", { for: "nova-sobra-input" }, "Quanto sobra em dólar (USD)?"),
+          inputSobra
         )
       )
     ),
-    feedbackNova,
-    pistasBox
+    el(
+      "div",
+      { className: "pistas-controles" },
+      el(
+        "button",
+        {
+          type: "button",
+          className: "btn btn-secondary",
+          onClick: () => {
+            estadoUI.nivelPistaNova = Math.min(3, estadoUI.nivelPistaNova + 1);
+            renderSituacaoNovaFinal(container, simulacao, parametros, estadoUI, callbacks);
+          },
+        },
+        criarIcone("pista"),
+        estadoUI.nivelPistaNova >= 3
+          ? "Todas as 3 pistas abertas"
+          : `Pedir pista (Pista ${estadoUI.nivelPistaNova + 1} de 3)`
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          className: "btn btn-secondary",
+          onClick: () => {
+            estadoUI.indiceSituacaoNova = (estadoUI.indiceSituacaoNova + 1) % desafios.length;
+            estadoUI.tentativaNovaCotas = "";
+            estadoUI.tentativaNovaSobra = "";
+            estadoUI.nivelPistaNova = 0;
+            estadoUI.resultadoSituacaoNova = null;
+            renderSituacaoNovaFinal(container, simulacao, parametros, estadoUI, callbacks);
+          },
+        },
+        "Tentar outro valor/cenário"
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          className: "btn btn-tertiary",
+          onClick: () => {
+            callbacks.onPularModuloSePendente("situacao-nova");
+            callbacks.onIrParaRecibo();
+          },
+        },
+        criarIcone("pular", { tamanho: 15 }),
+        "Pular por enquanto"
+      )
+    ),
+    degraus.length ? el("div", { className: "pistas-degraus", "aria-live": "polite" }, degraus) : null,
+    r && r.mostrarMemoria ? renderMemoria() : null
   );
+
+  const faixa = r
+    ? el(
+        "div",
+        {
+          id: "feedback-nova-foco",
+          tabindex: "-1",
+          className: `feedback-faixa ${r.acertou ? "feedback-ok" : "feedback-warn"}`,
+          role: "status",
+          "aria-live": "polite",
+        },
+        el(
+          "div",
+          { className: "callout-head" },
+          criarIcone(r.acertou ? "sucesso" : "alerta"),
+          el("strong", {}, r.titulo)
+        ),
+        el("p", { style: "margin:0;" }, r.texto)
+      )
+    : null;
+
+  const acertouNova = Boolean(r?.acertou);
+  const rodape = el(
+    "div",
+    { className: "licao-rodape-acao" },
+    faixa,
+    el(
+      "div",
+      { className: "licao-rodape-botoes" },
+      el(
+        "button",
+        {
+          type: "submit",
+          form: formId,
+          className: acertouNova ? "btn btn-secondary" : "btn btn-primary btn-acao-principal",
+        },
+        "Verificar resposta"
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          className: acertouNova ? "btn btn-primary btn-acao-principal" : "btn btn-secondary",
+          onClick: () => callbacks.onIrParaRecibo(),
+        },
+        "Continuar para o Recibo",
+        criarIcone("avancar")
+      )
+    )
+  );
+
+  clearAndAppend(container, topo, corpo, rodape);
 }
