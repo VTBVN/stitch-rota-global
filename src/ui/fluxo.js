@@ -54,10 +54,8 @@ export function renderFluxoDinheiro(simulacao, parametros) {
       classe: "mov-troca",
       icone: "troca",
       titulo: "3. Câmbio",
-      valor: `${formatarMoeda(simulacao.disponivelCambioBrl, "BRL")} → ${formatarMoeda(
-        simulacao.valorConvertidoUsd,
-        "USD"
-      )}`,
+      valor: formatarMoeda(simulacao.disponivelCambioBrl, "BRL"),
+      valorSecundario: `→ ${formatarMoeda(simulacao.valorConvertidoUsd, "USD")}`,
       base: `${formatarMoeda(simulacao.cotacaoEfetivaBrl, "BRL")}/USD (+${spreadPct})`,
     },
     {
@@ -105,6 +103,9 @@ export function renderFluxoDinheiro(simulacao, parametros) {
         et.titulo
       ),
       el("span", { className: "fluxo-bloco-valor num" }, et.valor),
+      et.valorSecundario
+        ? el("span", { className: "fluxo-bloco-valor num" }, et.valorSecundario)
+        : null,
       el("span", { className: "fluxo-bloco-base" }, et.base)
     )
   );

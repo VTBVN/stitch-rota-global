@@ -18,11 +18,11 @@ function formatarDiferenca(valor, moeda) {
 
 function criarGraficoCarteiraSvg(eventos) {
   const largura = 720;
-  const altura = 250;
-  const margemEsq = 44;
+  const altura = 265;
+  const margemEsq = 32;
   const margemDir = 24;
-  const baseY = 195;
-  const topoY = 34;
+  const baseY = 210;
+  const topoY = 52;
   const alturaUtil = baseY - topoY;
 
   const inicialBrl = eventos[0]?.valorCotasBrl || 1;
@@ -43,6 +43,30 @@ function criarGraficoCarteiraSvg(eventos) {
   title.textContent = "Comparação em reais dos 4 acontecimentos da carteira simulada";
   svg.appendChild(title);
 
+  // Legenda da linha de referência no topo esquerdo (sem sobrepor barras)
+  const legendaLinha = document.createElementNS(SVG_NS, "line");
+  legendaLinha.setAttribute("x1", String(margemEsq));
+  legendaLinha.setAttribute("x2", String(margemEsq + 26));
+  legendaLinha.setAttribute("y1", "18");
+  legendaLinha.setAttribute("y2", "18");
+  legendaLinha.setAttribute("stroke", "var(--chart-baseline)");
+  legendaLinha.setAttribute("stroke-width", "2");
+  legendaLinha.setAttribute("stroke-dasharray", "6 4");
+  svg.appendChild(legendaLinha);
+
+  const labelRef = document.createElementNS(SVG_NS, "text");
+  labelRef.setAttribute("x", String(margemEsq + 34));
+  labelRef.setAttribute("y", "22");
+  labelRef.setAttribute("text-anchor", "start");
+  labelRef.setAttribute("fill", "var(--ink-muted)");
+  labelRef.setAttribute("font-size", "12");
+  labelRef.setAttribute("font-weight", "700");
+  labelRef.textContent = `Linha tracejada = referência inicial (${formatarMoeda(
+    inicialBrl,
+    "BRL"
+  )})`;
+  svg.appendChild(labelRef);
+
   // Linha de referência inicial
   const yRef = baseY - (inicialBrl / maxValor) * alturaUtil;
   const linhaRef = document.createElementNS(SVG_NS, "line");
@@ -54,16 +78,6 @@ function criarGraficoCarteiraSvg(eventos) {
   linhaRef.setAttribute("stroke-width", "1.5");
   linhaRef.setAttribute("stroke-dasharray", "6 4");
   svg.appendChild(linhaRef);
-
-  const labelRef = document.createElementNS(SVG_NS, "text");
-  labelRef.setAttribute("x", String(largura - margemDir));
-  labelRef.setAttribute("y", (yRef - 6).toFixed(1));
-  labelRef.setAttribute("text-anchor", "end");
-  labelRef.setAttribute("fill", "var(--ink-muted)");
-  labelRef.setAttribute("font-size", "12");
-  labelRef.setAttribute("font-weight", "700");
-  labelRef.textContent = `Referência inicial: ${formatarMoeda(inicialBrl, "BRL")}`;
-  svg.appendChild(labelRef);
 
   // Linha de base
   const eixoX = document.createElementNS(SVG_NS, "line");

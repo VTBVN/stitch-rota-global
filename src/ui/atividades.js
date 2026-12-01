@@ -318,7 +318,14 @@ function renderOndeMudou(containerRaiz, simulacao, parametros, estadoUI) {
     ),
     el(
       "div",
-      { className: "progresso-trilha", role: "progressbar", "aria-valuenow": idx + 1, "aria-valuemin": 1, "aria-valuemax": itens.length },
+      {
+        className: "progresso-trilha",
+        role: "progressbar",
+        "aria-label": "Progresso na atividade Onde você acha que seu dinheiro mudou?",
+        "aria-valuenow": idx + 1,
+        "aria-valuemin": 1,
+        "aria-valuemax": itens.length,
+      },
       el("div", { className: "progresso-barra", style: `width:${pctProgresso}%` })
     ),
     el(
@@ -376,7 +383,7 @@ function renderSituacaoNova(containerRaiz, simulacao, parametros, estadoUI) {
     id: "nova-sobra-input",
     type: "text",
     inputmode: "decimal",
-    placeholder: "Ex.: 0,00 ou 8,00",
+    placeholder: "Valor em dólares (vírgula ou ponto)",
     value: estadoUI.tentativaNovaSobra,
   });
 
@@ -474,7 +481,7 @@ function renderSituacaoNova(containerRaiz, simulacao, parametros, estadoUI) {
             mostrarMemoria: false,
             titulo: "Preencha números válidos",
             texto:
-              "Informe a quantidade inteira de cotas (ex.: 35) e a sobra em dólares (ex.: 0,00).",
+              "Informe uma quantidade inteira de cotas e a sobra em dólares.",
           };
           atualizarFeedbackNova();
           document.getElementById("feedback-nova-foco")?.focus();

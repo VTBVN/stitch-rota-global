@@ -38,7 +38,7 @@ export function renderKyc(container, kycData, simulacao, estadoUI) {
       role: "status",
       "aria-live": "polite",
       "aria-atomic": "true",
-      className: "field-hint",
+      className: "sr-only",
     });
 
   const conteudo =
