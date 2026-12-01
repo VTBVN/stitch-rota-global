@@ -1,0 +1,78 @@
+{
+  "versaoTabela": "1.0.0",
+  "dataReferencia": "2026-11-30",
+  "rotuloObrigatorio": "Projeção hipotética com números inventados para ensinar. Não é previsão nem promessa de retorno.",
+  "horizontes": [
+    { "id": "6m", "rotulo": "6 meses", "meses": 6 },
+    { "id": "1a", "rotulo": "1 ano", "meses": 12 },
+    { "id": "3a", "rotulo": "3 anos", "meses": 36 },
+    { "id": "5a", "rotulo": "5 anos", "meses": 60 }
+  ],
+  "cenariosCotaAnual": [
+    {
+      "id": "negativo",
+      "rotulo": "Queda hipotética (−8% ao ano)",
+      "variacaoAnualUsd": -0.08,
+      "tipo": "negativo",
+      "descricao": "Mostra que uma cota variável também pode perder valor em dólar."
+    },
+    {
+      "id": "cauteloso",
+      "rotulo": "Cauteloso (+2% ao ano)",
+      "variacaoAnualUsd": 0.02,
+      "tipo": "cauteloso",
+      "descricao": "Simula um avanço pequeno no preço da cota em dólar."
+    },
+    {
+      "id": "neutro",
+      "rotulo": "Moderado (+6% ao ano)",
+      "variacaoAnualUsd": 0.06,
+      "tipo": "neutro",
+      "descricao": "Simula crescimento moderado apenas como exercício didático."
+    },
+    {
+      "id": "otimista",
+      "rotulo": "Mais alto (+10% ao ano)",
+      "variacaoAnualUsd": 0.1,
+      "tipo": "otimista",
+      "descricao": "Simula uma alta maior em dólar, sempre sujeita a riscos."
+    }
+  ],
+  "cenariosCambio": [
+    {
+      "id": "queda",
+      "rotulo": "Dólar cai 10%",
+      "variacaoCambio": -0.1,
+      "descricao": "Cada dólar passa a valer 10% menos em reais."
+    },
+    {
+      "id": "estavel",
+      "rotulo": "Dólar estável (0%)",
+      "variacaoCambio": 0.0,
+      "descricao": "A cotação de referência do cenário permanece igual."
+    },
+    {
+      "id": "alta",
+      "rotulo": "Dólar sobe 10%",
+      "variacaoCambio": 0.1,
+      "descricao": "Cada dólar passa a valer 10% mais em reais."
+    }
+  ],
+  "explicacaoAlavancas": [
+    {
+      "id": "aporte",
+      "titulo": "O que muda se eu alterar o valor do aporte?",
+      "texto": "Um aporte maior compra mais cotas inteiras. Como a taxa da estrutura é fixa em dólar, ela pesa proporcionalmente menos quando o aporte cresce."
+    },
+    {
+      "id": "cambio",
+      "titulo": "O que muda se o dólar subir ou cair depois?",
+      "texto": "Mesmo que suas cotas ganhem valor em dólar, uma queda do dólar reduz o equivalente em reais. Se o dólar subir, o equivalente em reais aumenta."
+    },
+    {
+      "id": "horizonte",
+      "titulo": "O que muda se eu esperar mais tempo?",
+      "texto": "Mais tempo amplia tanto ganhos quanto perdas acumulados nos cenários hipotéticos. Em investimentos variáveis, o prazo maior não elimina o risco de queda."
+    }
+  ]
+}
