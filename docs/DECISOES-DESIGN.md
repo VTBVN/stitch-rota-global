@@ -54,3 +54,17 @@ Ao inspecionar `docs/screenshots/antes-desktop.png` e `docs/screenshots/antes-mo
 - O `<select>` de cenário cortava o texto longo no mobile 360px. **Correção:** substituir por **botões segmentados (`role="radiogroup"`)** exibindo o nome do cenário e a cotação efetiva de forma legível.
 - A atividade 1 empilhava 6 itens × 5 botões = 30 botões simultâneos. **Correção:** apresentar **1 movimento por vez** com barra de progresso, resumo final e botão *"Tentar de novo"*.
 - Sinais matemáticos confusos em frases (`−US$ 180,00`) substituídos por linguagem direta (*"US$ 180,00 a menos convertidos"*).
+
+---
+
+## 6. Evolução para Trilha Guiada de Aprendizagem (Pós-Release `v1.0.0`)
+
+- **Reestruturação em 3 Partes + Encerramento:**
+  - `#comecar` (**Parte 1 — Começar**): entrada em reais, destino claro em USD, botões segmentados de cenário, atalhos rápidos, frase-guia dos 5 passos e tratamento amigável de aporte insuficiente.
+  - `#aprender` (**Parte 2 — Aprender passo a passo**): sub-trilha com **5 módulos** na ordem exata em que o dinheiro se move (1. IOF simulado, 2. Cotação e spread, 3. Conversão para dólar, 4. Taxa da estrutura, 5. Cotas inteiras, arredondamento e sobra) + desafio final **Situação nova**.
+  - `#recibo` (**Parte 3 — Recibo**): diagrama *"O caminho do seu dinheiro"*, comprovante legível com link *"Rever este passo"* direto para o módulo correspondente na Parte 2, conferência em destaque, copiar/imprimir, comparação A × B lado a lado e campo opcional local *"Explique este recibo com suas palavras"*.
+  - `#projecao` (**Encerramento — E se mudar?**): projeção hipotética por faixas (com cenário negativo) usando arquivo próprio `data/projecao.json` e módulo puro separado `src/calculo/projecao.js`, mais a carteira simulada de 197 cotas e explicação *"Por que posso ganhar em dólar e ver uma queda em reais?"*.
+  - `#documentos` (**Documentos fictícios — KYC**): seção independente permanente.
+- **Formatos acessíveis de atividade (sem *drag-and-drop* e sem caça-palavras):**
+  - Para garantir operação 100% por teclado, toque e leitor de tela, cada módulo alterna formatos: banco de palavras por toque (`Módulo 1`), verdadeiro ou falso (`Módulo 2`), escolha da conta certa (`Módulo 3`), ordenação com botões **Subir / Descer** (`Módulo 4`) e classificação de movimento *"Onde seu dinheiro mudou?"* (`Módulo 5`). Caça-palavras foi descartado por não oferecer ergonomia equivalente para leitores de tela e teclado.
+- **Isolamento da projeção hipotética:** `data/projecao.json` e `src/calculo/projecao.js` nunca alteram `data/parametros.json`, `src/calculo/simulador.js` nem o recibo.
