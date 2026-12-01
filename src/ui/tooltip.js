@@ -7,6 +7,24 @@ import { criarIcone } from "./icones.js";
 
 export const GLOSSARIO_TERMOS = [
   {
+    chave: "remessa",
+    regex: /\b(remessas|remessa)\b/i,
+    definicao:
+      "Envio de dinheiro de um país para outro, como transferir reais do Brasil para uma conta no exterior.",
+  },
+  {
+    chave: "cambio",
+    regex: /\b(câmbio)\b/i,
+    definicao:
+      "Troca de uma moeda por outra — nesta simulação, transformar reais (BRL) em dólares (USD).",
+  },
+  {
+    chave: "conta_dolar",
+    regex: /\b(conta em dólar)\b/i,
+    definicao:
+      "Conta mantida em dólares americanos (USD) onde ficam os valores convertidos e eventuais sobras.",
+  },
+  {
     chave: "IOF",
     regex: /\b(IOF)\b/,
     definicao:
