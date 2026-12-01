@@ -1329,19 +1329,222 @@ summary {
   align-self: center;
 }
 
+/* Sub-trilha da Parte 2 (5 módulos + Situação nova) */
+.subtrilha-nav {
+  margin-bottom: var(--space-4);
+}
+
+.subtrilha-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+}
+
+.substep-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-soft);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.substep-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.substep-btn[aria-current="step"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+.substep-texto {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.substep-status {
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+.modulo-stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.modulo-bloco {
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.modulo-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.explicacao-simples-lista {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.frase-curta {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.acordeao-aprofundar {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  margin-top: 0;
+}
+
+.acordeao-corpo {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-3);
+}
+
+.pergunta-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+}
+
+.pergunta-card.destaque {
+  background: var(--primary-soft);
+  border: 1.5px solid var(--primary);
+}
+
+/* Banco de palavras e ordenação acessível */
+.frase-lacunas {
+  font-size: var(--text-lg);
+  line-height: 1.8;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-3);
+}
+
+.lacuna-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 88px;
+  padding: 2px var(--space-3);
+  margin: 0 4px;
+  border-radius: var(--radius-sm);
+  border: 2px dashed var(--primary);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-family: inherit;
+  font-weight: 800;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.lacuna-btn.preenchida {
+  border-style: solid;
+  background: var(--primary-soft);
+}
+
+.ordenar-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ordenar-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--surface);
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.ordenar-texto {
+  flex: 1 1 260px;
+  font-weight: 600;
+}
+
+.ordenar-acoes {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.rever-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+textarea {
+  width: 100%;
+  padding: var(--space-3);
+  font-family: inherit;
+  font-size: var(--text-base);
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  resize: vertical;
+}
+
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 @media print {
   .site-header .nav-shell,
   .hero-simulador,
   .recibo-acoes,
   .step-footer-nav,
+  .rever-link,
   details:not([open]),
-  #step-entender,
-  #step-praticar,
-  #step-depois,
+  #step-comecar,
+  #step-aprender,
+  #step-projecao,
   #step-documentos {
     display: none !important;
   }
-  #step-simular {
+  #step-recibo {
     display: block !important;
   }
   .recibo-desktop {

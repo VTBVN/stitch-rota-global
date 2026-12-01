@@ -155,8 +155,8 @@ export function renderComparacao(container, aporteEntrada, cenarioAtivoId, param
     diffCotas === 0n
       ? `a mesma quantidade de cotas (${cotasA.toString()})`
       : diffCotas < 0n
-      ? `${absDiffCotas.toString()} cotas a menos (${cotasB.toString()} em vez de ${cotasA.toString()})`
-      : `${absDiffCotas.toString()} cotas a mais (${cotasB.toString()} em vez de ${cotasA.toString()})`;
+      ? `${absDiffCotas.toString()} cotas a menos: ${cotasB.toString()} em vez de ${cotasA.toString()}`
+      : `${absDiffCotas.toString()} cotas a mais: ${cotasB.toString()} em vez de ${cotasA.toString()}`;
 
   const fraseDolares =
     diffUsd === 0n

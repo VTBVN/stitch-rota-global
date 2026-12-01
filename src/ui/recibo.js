@@ -7,6 +7,7 @@ import {
   toCents,
 } from "../calculo/dinheiro.js";
 import { gerarReciboTexto, simularAporte } from "../calculo/simulador.js";
+import { MAPA_LINHA_PARA_MODULO } from "../conteudo/trilha.js";
 import { clearAndAppend, el } from "./dom.js";
 import { renderFluxoDinheiro } from "./fluxo.js";
 import { criarIcone } from "./icones.js";
@@ -127,6 +128,98 @@ function criarTabelaParametros(parametros) {
             el("tr", {}, el("th", { scope: "row" }, chave), el("td", {}, val))
           )
         )
+      )
+    )
+  );
+}
+
+/**
+ * Renderiza o resumo rápido na Parte 1 (Começar) e trata aporte inválido/insuficiente com valor mínimo sugerido.
+ * @param {HTMLElement} container
+ * @param {object} simulacao
+ * @param {object} parametros
+ * @param {{ onUsarMinimo?: (valor: number) => void }} [opcoes]
+ */
+export function renderResumoEntradaComecar(container, simulacao, parametros, opcoes = {}) {
+  if (!simulacao || !simulacao.valido) {
+    clearAndAppend(
+      container,
+      el(
+        "div",
+        { className: "callout callout-warn" },
+        el(
+          "div",
+          { className: "callout-head" },
+          criarIcone("alerta"),
+          el("strong", {}, "Informe um valor em reais para começar")
+        ),
+        el("p", { style: "margin:0;" }, simulacao?.motivo || "Digite um valor maior que zero.")
+      )
+    );
+    return;
+  }
+
+  if (!simulacao.concluida) {
+    const minimoBrl = calcularMinimoSugeridoBrl(simulacao.cenario.id, parametros);
+    const faltaCents = toCents(minimoBrl) - simulacao.cents.aporteCents;
+    const faltaTexto =
+      faltaCents > 0n
+        ? `Falta ${formatarMoeda(faltaCents, "BRL")} para atingir o mínimo de ${formatarMoeda(
+            minimoBrl,
+            "BRL"
+          )} neste cenário (taxa fixa de ${formatarMoeda(
+            simulacao.taxaEstruturaPrevistaUsd,
+            "USD"
+          )} mais 1 cota de ${formatarMoeda(
+            parametros.regras.precoInicialCotaUsd,
+            "USD"
+          )}).`
+        : "";
+
+    clearAndAppend(
+      container,
+      el(
+        "div",
+        { className: "callout callout-danger", id: "comecar-status-focus", tabindex: "-1" },
+        el("div", { className: "callout-head" }, criarIcone("alerta"), el("strong", {}, simulacao.mensagem)),
+        el("p", {}, `${simulacao.motivoNaoConclusao} ${faltaTexto}`),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-primary",
+            onClick: () => {
+              if (opcoes.onUsarMinimo) opcoes.onUsarMinimo(minimoBrl);
+            },
+          },
+          `Usar valor mínimo sugerido (${formatarMoeda(minimoBrl, "BRL")})`
+        )
+      )
+    );
+    return;
+  }
+
+  clearAndAppend(
+    container,
+    el(
+      "div",
+      { className: "callout callout-success", id: "comecar-status-focus", tabindex: "-1" },
+      el(
+        "div",
+        { className: "callout-head" },
+        criarIcone("sucesso"),
+        el("strong", {}, `Pronto para aprender com ${formatarMoeda(simulacao.cents.aporteCents, "BRL")}!`)
+      ),
+      el(
+        "p",
+        { className: "num", style: "margin:0;" },
+        `No ${simulacao.cenario.nome}, esse valor vira ${formatarMoeda(
+          simulacao.cents.valorConvertidoUsdCents,
+          "USD"
+        )} após IOF e câmbio, comprando ${simulacao.cents.cotasBig.toString()} cota(s) inteira(s) com ${formatarMoeda(
+          simulacao.cents.saldoRestanteUsdCents,
+          "USD"
+        )} de sobra. Avance para ver os 5 módulos com esses números.`
       )
     )
   );
@@ -320,7 +413,19 @@ export function renderRecibo(container, simulacao, parametros, opcoes = {}) {
                 badgeMovimento(item.categoriaMovimento),
                 el("span", {}, item.rotulo)
               ),
-              el("small", { className: "field-hint" }, `${item.base}. ${item.explicacaoCurta}`)
+              el("small", { className: "field-hint" }, `${item.base}. ${item.explicacaoCurta}`),
+              el(
+                "div",
+                { style: "margin-top:4px;" },
+                el(
+                  "a",
+                  {
+                    className: "rever-link",
+                    href: `#aprender/${MAPA_LINHA_PARA_MODULO[item.id] || "iof"}`,
+                  },
+                  "Rever este passo"
+                )
+              )
             ),
             el("td", { className: "col-moeda nowrap" }, item.moeda),
             el("td", { className: "num" }, item.conta),
@@ -356,6 +461,18 @@ export function renderRecibo(container, simulacao, parametros, opcoes = {}) {
           { className: "recibo-item-conta" },
           el("span", { className: "num field-hint" }, item.conta),
           el("strong", { className: "num nowrap" }, item.valorFormatado)
+        ),
+        el(
+          "div",
+          {},
+          el(
+            "a",
+            {
+              className: "rever-link",
+              href: `#aprender/${MAPA_LINHA_PARA_MODULO[item.id] || "iof"}`,
+            },
+            "Rever este passo"
+          )
         )
       )
     )
