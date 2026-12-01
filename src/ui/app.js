@@ -1,19 +1,28 @@
 import { formatarMoeda } from "../calculo/dinheiro.js";
 import { simularAporte } from "../calculo/simulador.js";
-import { renderAbas } from "./abas.js";
-import { renderAtividades } from "./atividades.js";
 import { renderCarteira } from "./carteira.js";
 import { renderComparacao } from "./comparacao.js";
 import { clearAndAppend, el } from "./dom.js";
 import { renderKyc } from "./kyc.js";
-import { renderRecibo } from "./recibo.js";
+import { renderProjecao } from "./projecao.js";
+import { renderRecibo, renderResumoEntradaComecar } from "./recibo.js";
+import { renderTrilha } from "./trilha.js";
 
 const STEPS_VALIDOS = new Set([
-  "simular",
-  "entender",
-  "praticar",
-  "depois",
+  "comecar",
+  "aprender",
+  "recibo",
+  "projecao",
   "documentos",
+]);
+
+const SUBPASSOS_VALIDOS = new Set([
+  "iof",
+  "cambio",
+  "conversao",
+  "taxa",
+  "cotas",
+  "situacao-nova",
 ]);
 
 async function carregarJson(caminho) {
@@ -28,18 +37,20 @@ function formatarValorInput(numero) {
   return numero.toFixed(2).replace(".", ",");
 }
 
-function resolverStepDoHash() {
+function resolverRotaDoHash() {
   const bruto = (window.location.hash || "").replace(/^#/, "");
-  if (STEPS_VALIDOS.has(bruto)) {
-    return bruto;
-  }
-  return "simular";
+  const [stepBruto, subBruto] = bruto.split("/");
+  const step = STEPS_VALIDOS.has(stepBruto) ? stepBruto : "comecar";
+  const subpasso =
+    step === "aprender" && SUBPASSOS_VALIDOS.has(subBruto) ? subBruto : null;
+  return { step, subpasso };
 }
 
 async function iniciar() {
-  const [parametros, kycData] = await Promise.all([
+  const [parametros, kycData, projecaoConfig] = await Promise.all([
     carregarJson("./data/parametros.json"),
     carregarJson("./data/kyc-documentos.json"),
+    carregarJson("./data/projecao.json"),
   ]);
 
   const avisoTopo = document.getElementById("aviso-topo");
@@ -55,36 +66,46 @@ async function iniciar() {
   const cenarioRadiogroup = document.getElementById("cenario-radiogroup");
   const botoesDemoWrap = document.getElementById("botoes-demo");
 
+  const containerResumoComecar = document.getElementById("resumo-comecar");
+  const containerTrilha = document.getElementById("conteudo-trilha");
   const containerRecibo = document.getElementById("resultado-recibo");
   const containerComparacao = document.getElementById("conteudo-comparacao");
-  const containerAbas = document.getElementById("conteudo-abas");
-  const containerAtividades = document.getElementById("conteudo-atividades");
+  const containerProjecao = document.getElementById("conteudo-projecao");
   const containerCarteira = document.getElementById("conteudo-carteira");
   const containerKyc = document.getElementById("conteudo-kyc");
 
+  const txtExplicacao = document.getElementById("texto-explicacao-usuario");
+  const btnExplicacao = document.getElementById("btn-registrar-explicacao");
+  const feedbackExplicacao = document.getElementById("feedback-explicacao-usuario");
+
   const listaCenarios = Object.values(parametros.cenarios);
+  const rotaInicial = resolverRotaDoHash();
 
   const estadoUI = {
-    stepAtivo: resolverStepDoHash(),
+    stepAtivo: rotaInicial.step,
+    subpassoAprender: rotaInicial.subpasso || "iof",
     aporteTexto: formatarValorInput(parametros.carteiraReferencia.aporteBrl),
     cenarioId: parametros.carteiraReferencia.cenarioId,
-    abaAtivaId: "iof",
-    indiceItemOnde: 0,
-    respostasOnde: {},
-    nivelPistaOnde: 0,
-    concluiuOnde: false,
+    modulosStatus: {},
+    estadoAtividades: {},
+    pistasModulo: {},
     indiceSituacaoNova: 0,
     desafioAtualId: null,
     tentativaNovaCotas: "",
     tentativaNovaSobra: "",
     nivelPistaNova: 0,
     resultadoSituacaoNova: null,
+    projecaoHorizonteId: projecaoConfig.horizontes[1]?.id || "1a",
+    projecaoCambioId: "estavel",
     eventoCarteiraId: parametros.eventosCarteira[0]?.id || "registro-inicial",
     casoKycId: kycData.casosTesteKyc?.[0]?.id || "todos_presentes",
   };
 
-  function aplicarStepVisual(stepId, moverFoco = false) {
-    estadoUI.stepAtivo = STEPS_VALIDOS.has(stepId) ? stepId : "simular";
+  function aplicarRotaVisual(stepId, subpasso, moverFoco = false) {
+    estadoUI.stepAtivo = STEPS_VALIDOS.has(stepId) ? stepId : "comecar";
+    if (subpasso && SUBPASSOS_VALIDOS.has(subpasso)) {
+      estadoUI.subpassoAprender = subpasso;
+    }
 
     document.querySelectorAll("[data-step-panel]").forEach((painel) => {
       painel.hidden = painel.dataset.stepPanel !== estadoUI.stepAtivo;
@@ -126,12 +147,9 @@ async function iniciar() {
             dataset: { cenarioId: cen.id },
             onClick: () => {
               estadoUI.cenarioId = cen.id;
-              estadoUI.respostasOnde = {};
-              estadoUI.indiceItemOnde = 0;
-              estadoUI.concluiuOnde = false;
-              estadoUI.nivelPistaOnde = 0;
+              estadoUI.estadoAtividades = {};
               renderSeletorCenario();
-              atualizarTudo();
+              atualizarTudo(false);
             },
             onKeydown: (e) => {
               let novoIdx = null;
@@ -143,12 +161,13 @@ async function iniciar() {
               if (novoIdx !== null) {
                 e.preventDefault();
                 estadoUI.cenarioId = listaCenarios[novoIdx].id;
+                estadoUI.estadoAtividades = {};
                 renderSeletorCenario();
                 const proximo = cenarioRadiogroup.querySelector(
                   `[data-cenario-id="${estadoUI.cenarioId}"]`
                 );
                 if (proximo) proximo.focus();
-                atualizarTudo();
+                atualizarTudo(false);
               }
             },
           },
@@ -177,11 +196,8 @@ async function iniciar() {
           onClick: () => {
             estadoUI.aporteTexto = formatarValorInput(valor);
             aporteInput.value = estadoUI.aporteTexto;
-            estadoUI.respostasOnde = {};
-            estadoUI.indiceItemOnde = 0;
-            estadoUI.concluiuOnde = false;
-            estadoUI.nivelPistaOnde = 0;
-            atualizarTudo();
+            estadoUI.estadoAtividades = {};
+            atualizarTudo(false);
           },
         },
         formatarMoeda(valor, "BRL")
@@ -206,26 +222,69 @@ async function iniciar() {
       aporteInput.removeAttribute("aria-invalid");
     }
 
-    renderRecibo(containerRecibo, simulacao, parametros, {
-      onUsarMinimo: (minimoBrl) => {
-        estadoUI.aporteTexto = formatarValorInput(minimoBrl);
-        aporteInput.value = estadoUI.aporteTexto;
-        atualizarTudo(true);
+    const onUsarMinimo = (minimoBrl) => {
+      estadoUI.aporteTexto = formatarValorInput(minimoBrl);
+      aporteInput.value = estadoUI.aporteTexto;
+      estadoUI.estadoAtividades = {};
+      atualizarTudo(true);
+    };
+
+    renderResumoEntradaComecar(containerResumoComecar, simulacao, parametros, {
+      onUsarMinimo,
+    });
+
+    renderTrilha(containerTrilha, simulacao, parametros, estadoUI, {
+      onIrParaModulo: (subId) => {
+        estadoUI.subpassoAprender = subId;
+        if (window.location.hash !== `#aprender/${subId}`) {
+          window.location.hash = `#aprender/${subId}`;
+        } else {
+          renderTrilha(containerTrilha, simulacao, parametros, estadoUI, {
+            onIrParaModulo: (id) => {
+              estadoUI.subpassoAprender = id;
+              window.location.hash = `#aprender/${id}`;
+            },
+            onIrParaRecibo: () => {
+              window.location.hash = "#recibo";
+            },
+          });
+        }
+        document.getElementById("modulo-titulo-ativo")?.focus({ preventScroll: false });
+      },
+      onIrParaRecibo: () => {
+        window.location.hash = "#recibo";
       },
     });
+
+    renderRecibo(containerRecibo, simulacao, parametros, { onUsarMinimo });
     renderComparacao(
       containerComparacao,
       estadoUI.aporteTexto,
       estadoUI.cenarioId,
       parametros
     );
-    renderAbas(containerAbas, simulacao, parametros, estadoUI);
-    renderAtividades(containerAtividades, simulacao, parametros, estadoUI);
+    renderProjecao(
+      containerProjecao,
+      simulacao,
+      parametros,
+      projecaoConfig,
+      estadoUI,
+      {
+        onTrocarAporte: (novoValor) => {
+          estadoUI.aporteTexto = formatarValorInput(novoValor);
+          aporteInput.value = estadoUI.aporteTexto;
+          estadoUI.estadoAtividades = {};
+          atualizarTudo(false);
+        },
+      }
+    );
     renderCarteira(containerCarteira, parametros, estadoUI);
     renderKyc(containerKyc, kycData, simulacao, estadoUI);
 
     if (focarResultado) {
-      const alvoFoco = document.getElementById("recibo-status-focus");
+      const alvoFoco =
+        document.getElementById("comecar-status-focus") ||
+        document.getElementById("recibo-status-focus");
       if (alvoFoco) {
         alvoFoco.focus({ preventScroll: false });
       } else if (!simulacao.valido) {
@@ -237,15 +296,41 @@ async function iniciar() {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     estadoUI.aporteTexto = aporteInput.value;
-    estadoUI.respostasOnde = {};
-    estadoUI.indiceItemOnde = 0;
-    estadoUI.concluiuOnde = false;
-    estadoUI.nivelPistaOnde = 0;
+    estadoUI.estadoAtividades = {};
     atualizarTudo(true);
   });
 
+  if (btnExplicacao && txtExplicacao && feedbackExplicacao) {
+    btnExplicacao.addEventListener("click", () => {
+      const texto = txtExplicacao.value.trim();
+      if (!texto) {
+        feedbackExplicacao.textContent =
+          "Escreva uma ou duas frases resumindo o caminho do dinheiro com suas palavras.";
+        txtExplicacao.focus();
+        return;
+      }
+      const pontos = [
+        { termo: /iof|imposto/i, rotulo: "imposto (IOF)" },
+        { termo: /c[âa]mbio|spread|d[óo]lar/i, rotulo: "câmbio/spread" },
+        { termo: /taxa/i, rotulo: "taxa fixa" },
+        { termo: /cota|sobra/i, rotulo: "cotas/sobra" },
+      ];
+      const citados = pontos.filter((p) => p.termo.test(texto)).map((p) => p.rotulo);
+      feedbackExplicacao.textContent =
+        citados.length >= 3
+          ? `Ótima síntese! Você mencionou: ${citados.join(", ")}.`
+          : `Explicação registrada localmente. Dica: verifique se citou imposto (IOF), câmbio/spread, taxa fixa e cotas/sobra.`;
+    });
+  }
+
   window.addEventListener("hashchange", () => {
-    aplicarStepVisual(resolverStepDoHash(), true);
+    const novaRota = resolverRotaDoHash();
+    const mudouStep = novaRota.step !== estadoUI.stepAtivo;
+    aplicarRotaVisual(novaRota.step, novaRota.subpasso, mudouStep);
+    atualizarTudo(false);
+    if (!mudouStep && novaRota.subpasso) {
+      document.getElementById("modulo-titulo-ativo")?.focus({ preventScroll: false });
+    }
   });
 
   document.querySelectorAll("[data-go-step]").forEach((link) => {
@@ -254,12 +339,14 @@ async function iniciar() {
     });
   });
 
-  aplicarStepVisual(estadoUI.stepAtivo, false);
+  aplicarRotaVisual(estadoUI.stepAtivo, rotaInicial.subpasso, false);
   atualizarTudo(false);
 }
 
 iniciar().catch((err) => {
-  const container = document.getElementById("resultado-recibo");
+  const container =
+    document.getElementById("resumo-comecar") ||
+    document.getElementById("resultado-recibo");
   if (container) {
     clearAndAppend(
       container,
