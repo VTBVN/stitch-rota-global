@@ -119,3 +119,38 @@ test("Conteúdo da carteira explica dólar vs reais e traz os 4 acontecimentos",
   assert.equal(exp.pontos.length, 3);
   assert.ok(exp.pontos[2].includes("R$ 9.751,50"));
 });
+
+import { gerarModulosTrilha, MAPA_LINHA_PARA_MODULO } from "../src/conteudo/trilha.js";
+
+test("Trilha guiada gera 5 módulos ordenados, até 4 frases simples, 5 formatos alternados e 3 pistas", () => {
+  const sim = simularAporte(10200, "A", parametros);
+  const modulos = gerarModulosTrilha(sim, parametros);
+
+  assert.deepEqual(
+    modulos.map((m) => m.id),
+    ["iof", "cambio", "conversao", "taxa", "cotas"]
+  );
+  assert.deepEqual(
+    modulos.map((m) => m.atividade.tipo),
+    [
+      "banco_palavras",
+      "verdadeiro_falso",
+      "escolha_conta",
+      "ordenar_passos",
+      "classificar_movimento",
+    ]
+  );
+
+  for (const mod of modulos) {
+    assert.ok(mod.explicacaoSimples.length >= 2 && mod.explicacaoSimples.length <= 4);
+    assert.ok(mod.aprofundamentos.length >= 1);
+    assert.deepEqual(
+      mod.pistas.map((p) => p.nivel),
+      [1, 2, 3]
+    );
+  }
+
+  for (const linha of sim.linhasRecibo) {
+    assert.ok(MAPA_LINHA_PARA_MODULO[linha.id]);
+  }
+});
