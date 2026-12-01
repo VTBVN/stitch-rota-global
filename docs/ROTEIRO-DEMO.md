@@ -1,39 +1,31 @@
-# Roteiro de Demonstração (até 3 min no vídeo / até 5 min ao vivo) — Rota Global (Grupo STITCH)
+# Roteiro de Demonstração (3 a 5 min) — Trilha Guiada Rota Global (Grupo STITCH)
 
 > *Simulação educativa. Não movimenta dinheiro nem representa uma oferta de investimento.*
 
 ---
 
-## Minuto 0:00 – 0:30 | A Dor e o Aviso Inicial
-- **Tela:** Etapa **1. Simular** com a faixa superior fixa visível.
+## 0:00 – 0:35 | Parte 1 — Começar (Entrada e Dor do Usuário)
+- **Tela:** `#comecar` com a faixa superior fixa do aviso obrigatório.
 - **Falar:**
-  > “Quem investe fora do país pela primeira vez envia reais, recebe cotas em dólar e se pergunta: *para onde foi o meu dinheiro?* O **Rota Global**, do grupo **STITCH**, transforma essa conta em uma jornada guiada de 4 etapas que qualquer iniciante consegue conferir e explicar sozinho.”
+  > “Quem investe fora do país pela primeira vez manda reais e recebe cotas em dólar sem conseguir reconstruir o caminho do dinheiro. No **Rota Global** (Grupo **STITCH**), organizamos a experiência como uma trilha guiada em 3 partes mais um encerramento. Na **Parte 1 (Começar)**, a pessoa digita um único valor em reais, vê claramente o destino em USD e escolhe entre o Cenário A (`R$ 5,00`) e o Cenário B (`R$ 5,50`). Se o aporte for insuficiente para pagar a taxa e 1 cota, explicamos quanto falta e oferecemos um botão para usar o valor mínimo sugerido.”
 
 ---
 
-## Minuto 0:30 – 1:15 | Etapa 1 — Simular, Fluxo Visual e Recibo (`R$ 10.200,00`)
-- **Tela:** Campo grande `R$ 10.200,00`, botões segmentados de cenário (`Cenário A` selecionado), blocos proporcionais *"O caminho do seu dinheiro"* e comprovante detalhado.
+## 0:35 – 1:40 | Parte 2 — Aprender Passo a Passo (5 Módulos + Situação Nova)
+- **Tela:** `#aprender` percorrendo rapidamente do Módulo 1 (`IOF simulado`) ao Módulo 5 (`Cotas, arredondamento e sobra`) e mostrando a `Situação nova`.
 - **Falar:**
-  > “Logo na primeira dobra, a pessoa digita um único valor em reais e escolhe o cenário sem sair da tela. O diagrama *O caminho do seu dinheiro* mostra cada etapa na sua própria moeda e base — **nunca somamos percentuais de bases diferentes**: primeiro sai `1%` de IOF simulado (`R$ 102,00`), restam `R$ 10.098,00`; aplicamos o câmbio efetivo (`R$ 5,10`, já incluindo `2%` de spread) chegando a `US$ 1.980,00`; descontamos `US$ 10,00` da taxa fixa e compramos `197` cotas inteiras de `US$ 10,00`, com prova real fechando centavo por centavo e botões de copiar/imprimir.”
-- **Destaque rápido (10s):** Mostrar que aportes abaixo do mínimo exibem mensagem amigável com botão *"Usar valor mínimo sugerido"* e que `R$ 1.020,00` preserva `US$ 8,00` de sobra na carteira.
+  > “A **Parte 2** é o coração do app: uma sub-trilha com **5 módulos na ordem exata em que o dinheiro se move** — IOF simulado, Cotação e spread, Conversão para dólar, Taxa da estrutura e Cotas com sobra. Cada módulo sempre traz três blocos com os números reais do usuário: uma explicação simples de até 4 frases, um acordeão opcional com as 5 perguntas aprofundadas e uma atividade rápida em formatos alternados — banco de palavras por toque, verdadeiro ou falso, escolha da conta certa, ordenação por botões Subir/Descer e classificação de movimento — com pistas em 3 níveis e botão de pular para nunca prender ninguém. Ao final, a pessoa resolve uma **Situação nova** sozinha.”
 
 ---
 
-## Minuto 1:15 – 1:55 | Etapa 2 — Entender (Comparação A × B e 5 Perguntas)
-- **Tela:** Clicar em **Próximo passo: Entender** (`#entender`) mostrando a comparação lado a lado (`197` vs. `179` cotas) e abrir uma aba (ex.: *Spread cambial*) com acordeões.
+## 1:40 – 2:30 | Parte 3 — Recibo, Comparação A × B e Explicar com Suas Palavras
+- **Tela:** `#recibo` mostrando *"O caminho do seu dinheiro"*, tabela do comprovante com link *"Rever este passo"*, comparação A × B (`197` vs. `179` cotas) e campo *"Explique este recibo com suas palavras"*.
 - **Falar:**
-  > “Na Etapa 2, comparamos o mesmo aporte no Cenário A (`R$ 5,00`) e no Cenário B (`R$ 5,50`): são `18` cotas a menos (`179` em vez de `197`), separando claramente **o que mudou** do **que ficou igual**. Abaixo, cada conceito tem 5 perguntas em acordeão — com destaque visual para como foi calculado **usando os números da simulação atual** e explicações rápidas ao toque nos termos técnicos.”
+  > “Na **Parte 3**, reunimos o diagrama proporcional *O caminho do seu dinheiro*, o comprovante legível com cada custo na sua própria base — **nunca somamos percentuais de bases diferentes** — e o link *Rever este passo* voltando direto ao módulo correspondente. Logo abaixo, a comparação A × B mostra que mudar apenas a cotação entrega `18` cotas a menos no Cenário B (`179` em vez de `197`), e um campo local convida a pessoa a explicar o recibo com suas próprias palavras.”
 
 ---
 
-## Minuto 1:55 – 2:35 | Etapa 3 — Praticar (1 Movimento por Vez + Situação Nova)
-- **Tela:** Clicar em **Próximo passo: Praticar** (`#praticar`), classificar 1 movimento na Atividade 1 e mostrar a Atividade 2 (*Situação nova*) com pistas de 3 níveis.
+## 2:30 – 3:15 | Encerramento — E se mudar? + KYC Independente
+- **Tela:** `#projecao` mostrando o rótulo fixo de projeção hipotética, alavancas, faixas em SVG (incluindo queda) e os 4 acontecimentos de `197` cotas; depois clicar em `Documentos fictícios (KYC)` (`#documentos`).
 - **Falar:**
-  > “A Etapa 3 testa se a pessoa realmente entendeu: ela classifica um movimento por vez entre cobrança, margem, troca de moeda, compra de cotas e sobra — por toque e teclado, sem cronômetro e com pistas em 3 níveis — e depois resolve uma situação nova sozinha com memória de cálculo exibida ao conferir.”
-
----
-
-## Minuto 2:35 – 3:05 | Etapa 4 — Carteira Simulada e Documentos Fictícios (KYC)
-- **Tela:** Etapa **4. Depois da compra** (`#depois`) mostrando o gráfico SVG e o 4º acontecimento (*A cota sobe e o dólar cai*), depois clicar em **Documentos fictícios (KYC)** (`#documentos`).
-- **Falar:**
-  > “Na Etapa 4, o gráfico mostra por que ganhar `10%` na cota em dólar enquanto o dólar cai `10%` deixa o equivalente em reais `1%` abaixo (`R$ 9.751,50`), separando variação de mercado dos custos de entrada. Por fim, a seção independente de **Documentos fictícios (`TESTE-001`)** prova que pendências cadastrais nunca alteram o cálculo financeiro. Tudo funciona offline no navegador, com nota **100** de acessibilidade no Lighthouse e **0** violações no axe-core.”
+  > “No encerramento (**E se mudar?**), mostramos de forma estritamente hipotética — nunca como promessa de retorno — faixas de ganho e perda conforme aporte, câmbio e horizonte de tempo, além dos 4 acontecimentos explicando por que ganhar `10%` na cota com dólar caindo `10%` resulta em `1%` abaixo em reais (`R$ 9.751,50`). Por fim, a seção independente de **Documentos fictícios (`TESTE-001`)** prova que pendências cadastrais nunca mudam o recibo. Tudo roda offline, com **0 violações no axe-core** em todas as 10 rotas e **100/100 no Lighthouse**.”

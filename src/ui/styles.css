@@ -1340,7 +1340,7 @@ summary {
   padding: 0;
   display: grid;
   gap: var(--space-2);
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
 }
 
 .substep-btn {
@@ -1358,6 +1358,8 @@ summary {
   font-size: var(--text-xs);
   font-weight: 700;
   text-align: left;
+  overflow-wrap: normal;
+  word-break: normal;
   cursor: pointer;
 }
 
