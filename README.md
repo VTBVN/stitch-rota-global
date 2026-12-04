@@ -4,6 +4,8 @@
 
 Aplicação web educativa desenvolvida pelo **Grupo STITCH** para o **Hacklab Glina 2026 — Desafio D-2: "Quanto vira em dólar?"**.
 
+[Assista ao vídeo do projeto no YouTube](https://youtu.be/tRLfMYHsOuA)
+
 > **Contexto do desafio:** A **Glina** é uma empresa de plataforma e infraestrutura tecnológica para estruturação patrimonial cross-border e acesso a produtos financeiros internacionais. O **Rota Global** adota identidade visual e a guia **Cecília** próprias do **Grupo STITCH**, citando a Glina apenas como contexto do evento, sem sugerir parceria oficial nem endosso.
 
 ---
