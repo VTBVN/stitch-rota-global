@@ -23,8 +23,8 @@ export function createStaticServer(rootDir = ROOT_DIR) {
   return http.createServer((req, res) => {
     const reqUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
     let relPath = decodeURIComponent(reqUrl.pathname);
-    if (relPath === "/") {
-      relPath = "/index.html";
+    if (relPath === "/" || relPath === "/lina/") {
+      relPath += "index.html";
     }
 
     const safePath = path.normalize(relPath).replace(/^(\.\.[/\\])+/, "");
