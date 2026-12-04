@@ -5,13 +5,13 @@ import {
   divRoundHalfUp,
   formatarMoeda,
   parseValorMonetario,
-} from "../src/calculo/dinheiro.js";
+} from "../dinheiro.js";
 import {
   compararCenarios,
   gerarReciboTexto,
   simularAporte,
   simularEventosCarteira,
-} from "../src/calculo/simulador.js";
+} from "../simulador.js";
 
 const parametros = JSON.parse(
   readFileSync(new URL("../data/parametros.json", import.meta.url), "utf8")

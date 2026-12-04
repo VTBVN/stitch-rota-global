@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { simularAporte } from "../src/calculo/simulador.js";
+import { readFileSync } from "node:fs";
+import { simularAporte } from "../simulador.js";
 
 const parametros = JSON.parse(
   readFileSync(new URL("../data/parametros.json", import.meta.url), "utf8")
@@ -13,12 +13,10 @@ const kycRaw = readFileSync(
 const kycData = JSON.parse(kycRaw);
 
 test("Módulo de cálculo não lê KYC nem importa APIs exclusivas de Node.js", () => {
-  const calculoDir = new URL("../src/calculo/", import.meta.url);
-  const arquivos = readdirSync(calculoDir).filter((f) => f.endsWith(".js"));
-  assert.ok(arquivos.length >= 2);
+  const arquivos = ["../dinheiro.js", "../simulador.js"];
 
   for (const arquivo of arquivos) {
-    const conteudo = readFileSync(new URL(arquivo, calculoDir), "utf8");
+    const conteudo = readFileSync(new URL(arquivo, import.meta.url), "utf8");
     assert.equal(
       /kyc-documentos|fetch\(/i.test(conteudo),
       false,

@@ -14,6 +14,8 @@ const MIME_TYPES = {
   ".js": "application/javascript; charset=utf-8",
   ".mjs": "application/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
+  ".webp": "image/webp",
   ".svg": "image/svg+xml",
   ".txt": "text/plain; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
@@ -23,8 +25,8 @@ export function createStaticServer(rootDir = ROOT_DIR) {
   return http.createServer((req, res) => {
     const reqUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
     let relPath = decodeURIComponent(reqUrl.pathname);
-    if (relPath === "/" || relPath === "/lina/") {
-      relPath += "index.html";
+    if (relPath === "/") {
+      relPath = "/index.html";
     }
 
     const safePath = path.normalize(relPath).replace(/^(\.\.[/\\])+/, "");
